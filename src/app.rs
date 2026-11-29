@@ -1,6 +1,6 @@
-use egui::{CentralPanel, Color32, Frame, Shadow, Ui, Vec2, scroll_area};
+use egui::{CentralPanel, Vec2};
 
-use crate::{KeyboardLayout, keyboard_widget::{self, KeyboardWidget}, premade_layouts::ansi104};
+use crate::{KeyboardLayout, RegionColor, RegionMaker, key_output, keyboard_widget::KeyboardWidget, premade_layouts::ansi104, search::SearchWidget};
 
 /// We derive Deserialize/Serialize so we can persist app state on shutdown.
 #[derive(serde::Deserialize, serde::Serialize)]
@@ -44,23 +44,7 @@ impl QuietKeysApp {
     }
 }
 
-const REGION_CORNER_RADIUS: u8 = 6;
-const REGION_PADDING: i8 = 12;
-const CONTENT_CORNER_RADIUS: u8 = 3;
-const CONTENT_PADDING: i8 = 2;
 
-const KEYBOARD_BACKGROUND_COLOR: Color32 = Color32::from_rgb(190, 140, 180);
-const KEYBOARD_CONTENT_COLOR: Color32 = Color32::from_rgb(200, 160, 200);
-const EDITOR_BACKGROUND_COLOR: Color32 = Color32::from_rgb(190, 180, 140);
-const EDITOR_CONTENT_COLOR: Color32 = Color32::from_rgb(200, 200, 160);
-const SEARCH_BACKGROUND_COLOR: Color32 = Color32::from_rgb(140, 180, 190);
-const SEARCH_CONTENT_COLOR: Color32 = Color32::from_rgb(160, 200, 200);
-const DROP_SHADOW: Shadow = Shadow {
-        offset: [0, 4],
-        blur: 8,
-        spread: 0,
-        color: egui::Color32::from_black_alpha(80),
-    };
 
 impl eframe::App for QuietKeysApp {
     /// Called by the framework to save state before shutdown.
@@ -70,9 +54,13 @@ impl eframe::App for QuietKeysApp {
 
     /// Called each time the UI needs repainting, which may be many times per second.
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        
         let available_size = ui.available_size();
         let available_size = available_size * 0.9;
         let aspect_ratio = available_size.y / available_size.x;
+
+        let scale = (available_size.y) / (640.);
+        let region_maker = RegionMaker::new(scale);
 
         let ribbon_height_ratio = 5;
         // let keyboard_height_ratio = 55;
@@ -121,35 +109,20 @@ impl eframe::App for QuietKeysApp {
         .exact_size(key_editor_height)
         .show(ui, |ui| {
             let mut key_editor = |ui: &mut egui::Ui, max_size: Vec2, min_size: Vec2|{
-                render_region(ui, EDITOR_BACKGROUND_COLOR, EDITOR_CONTENT_COLOR, |ui|{
+                region_maker.render(RegionColor::Beige, ui,|ui|{
                     ui.set_max_size(max_size);
                     ui.set_min_size(min_size);
                     ui.vertical(|ui|{
-                        ui.heading("Key Editor");
-
-                        ui.add(egui::Slider::new(&mut self.current_switch, 0..=10).text("value"));
-                        if ui.button("Increment").clicked() {
-                            self.current_switch += 1;
-                        }
-
-                        ui.separator();
-
-
-
+                       key_output::render(&mut self.current_switch, &mut self.keyboard_layout, ui);
                     });
                 });
             };
             let mut editor_search = |ui: &mut egui::Ui, max_size: Vec2, min_size: Vec2| {
                 ui.vertical_centered_justified(|ui|{
-                    render_region(ui,  SEARCH_BACKGROUND_COLOR, SEARCH_CONTENT_COLOR, |ui|{
+                    region_maker.render(RegionColor::Celeste, ui, |ui|{
                         ui.set_max_size(max_size);
                         ui.set_min_size(min_size);
-                        ui.heading("Search");
-                        ui.horizontal(|ui|{
-                            ui.label("Search");
-                            ui.text_edit_singleline(&mut self.search_entry);
-                        });
-                        ui.separator();
+                        SearchWidget::render(&mut self.search_entry, ui);
                     });
                 });
 
@@ -158,9 +131,9 @@ impl eframe::App for QuietKeysApp {
             if aspect_ratio > 1. {
                 egui::ScrollArea::vertical().show(ui, |ui|{
                     ui.vertical(|ui|{
-                        let max_editor_size =  Vec2{x: editor_available_size.x - REGION_PADDING as f32 * 2.5, y: editor_available_size.x};
-                        let max_search_size =  Vec2{x: editor_available_size.x - REGION_PADDING as f32 * 2.5, y: editor_available_size.x * 2.};
-                        let min_size = Vec2{x: editor_available_size.x - REGION_PADDING as f32 * 2.5, y: 0.};
+                        let max_editor_size =  Vec2{x: editor_available_size.x - region_maker.get_padding_width(), y: editor_available_size.x};
+                        let max_search_size =  Vec2{x: editor_available_size.x - region_maker.get_padding_width(), y: editor_available_size.x * 2.};
+                        let min_size = Vec2{x: editor_available_size.x - region_maker.get_padding_width(), y: 0.};
                         key_editor(ui, max_editor_size, min_size);
                         editor_search(ui, max_search_size, min_size);
                     });
@@ -169,9 +142,9 @@ impl eframe::App for QuietKeysApp {
             else {
                 egui::ScrollArea::horizontal().show(ui, |ui|{
                     ui.horizontal(|ui|{
-                        let max_editor_size =  Vec2{x: editor_available_size.x * 1./3. - REGION_PADDING as f32 * 2.5, y: editor_available_size.y - REGION_PADDING as f32 * 2.5};
-                        let max_search_size =  Vec2{x: editor_available_size.x * 2./3. - REGION_PADDING as f32 * 3.0, y: editor_available_size.y - REGION_PADDING as f32 * 2.5};
-                        let min_size = Vec2{x: 0., y: editor_available_size.y - REGION_PADDING as f32 * 2.5};
+                        let max_editor_size =  Vec2{x: editor_available_size.x * 1./3. - region_maker.get_padding_width(), y: editor_available_size.y - region_maker.get_padding_width()};
+                        let max_search_size =  Vec2{x: editor_available_size.x * 2./3. - region_maker.get_padding_width(), y: editor_available_size.y - region_maker.get_padding_width()};
+                        let min_size = Vec2{x: 0., y: editor_available_size.y - region_maker.get_padding_width()};
                         key_editor(ui, max_editor_size, min_size);
                         editor_search(ui, max_search_size, min_size);
                     });
@@ -184,7 +157,7 @@ impl eframe::App for QuietKeysApp {
         
         CentralPanel::default()
         .show(ui, |ui| {
-            render_region(ui, KEYBOARD_BACKGROUND_COLOR, KEYBOARD_CONTENT_COLOR, |ui| {
+            region_maker.render(RegionColor::BubbleGum, ui, |ui| {
                 egui::ScrollArea::both().show(ui, |ui| {
                     KeyboardWidget::render( ui, &self.keyboard_layout);
                     ui.take_available_space();
@@ -208,25 +181,3 @@ fn powered_by_egui_and_eframe(ui: &mut egui::Ui) {
     });
 }
 
-fn render_region(
-    ui: &mut egui::Ui,
-    background_color: Color32, 
-    content_color: Color32, 
-    content:  impl FnOnce(&mut Ui)){
-
-    Frame::new()
-    .fill(background_color)
-    .corner_radius(REGION_CORNER_RADIUS)
-    .inner_margin(REGION_PADDING)
-    .show(ui, |ui|{
-        Frame::new()
-        .fill(content_color)
-        .corner_radius(CONTENT_CORNER_RADIUS)
-        .inner_margin(CONTENT_PADDING)
-        .shadow(DROP_SHADOW)
-        .show(ui, |ui| {
-            content(ui);
-        });
-        
-    });
-}

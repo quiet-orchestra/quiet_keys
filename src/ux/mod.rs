@@ -1,4 +1,74 @@
+use egui::{Color32, Vec2};
+
 pub mod top_ribbon;
 pub mod keyboard_widget;
 pub mod key_output;
 pub mod search;
+
+pub struct RegionMaker{
+    region_corner_radius: f32,
+    region_padding: f32,
+    content_corner_radius: f32,
+    content_padding: f32,
+}
+
+impl RegionMaker {
+    pub fn new(scale: f32) -> RegionMaker {
+        RegionMaker { 
+            region_corner_radius: REGION_CORNER_RADIUS_RATIO * scale, 
+            region_padding: REGION_PADDING_RATIO * scale, 
+            content_corner_radius: CONTENT_CORNER_RADIUS_RATIO * scale, 
+            content_padding: CONTENT_PADDING_RATIO * scale, 
+        }
+    }
+    pub fn get_padding_width(&self) -> f32{
+        (self.region_padding + self.content_padding) * 2.
+    } 
+
+    pub fn render(
+    &self,
+    color: RegionColor,
+    ui: &mut egui::Ui,
+    content:  impl FnOnce(&mut egui::Ui)){
+        let (background_color, content_color) = Self::color_map(color);
+        egui::Frame::new()
+        .fill(background_color)
+        .corner_radius(self.region_corner_radius)
+        .inner_margin(self.region_padding)
+        .show(ui, |ui|{
+            egui::Frame::new()
+            .fill(content_color)
+            .corner_radius(self.content_corner_radius)
+            .inner_margin(self.content_padding)
+            .shadow(DROP_SHADOW)
+            .show(ui, |ui| {
+                content(ui);
+            });
+        });
+    }
+    fn color_map(color: RegionColor) -> (Color32,Color32){
+        match color {
+            RegionColor::BubbleGum => (Color32::from_rgb(190, 140, 180), Color32::from_rgb(200, 160, 200)),
+            RegionColor::Beige => (Color32::from_rgb(190, 180, 140), Color32::from_rgb(200, 200, 160)),
+            RegionColor::Celeste => (Color32::from_rgb(140, 180, 190), Color32::from_rgb(160, 200, 200)),
+        }
+    }
+}
+
+pub enum RegionColor {
+    BubbleGum,
+    Beige,
+    Celeste,
+}
+
+const DROP_SHADOW: egui::Shadow = egui::Shadow {
+        offset: [0, 4],
+        blur: 8,
+        spread: 0,
+        color: egui::Color32::from_black_alpha(80),
+};
+
+const REGION_CORNER_RADIUS_RATIO: f32 = 6.;
+const REGION_PADDING_RATIO: f32 = 12.;
+const CONTENT_CORNER_RADIUS_RATIO: f32 = 3.;
+const CONTENT_PADDING_RATIO: f32 = 2.;

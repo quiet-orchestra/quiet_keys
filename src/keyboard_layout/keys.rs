@@ -54,9 +54,9 @@ impl KeyList {
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Key {
-    switch_map: SwitchMap,
-    hid_keycode_maps: Vec<HIDKeycodeMap>,
-    key_output_maps: Vec<KeyOutputMap>,
+    pub switch_map: SwitchMap,
+    pub hid_keycode_maps: Vec<HIDKeycodeMap>,
+    pub key_output_maps: Vec<KeyOutputMap>,
 }
 
 impl Key {

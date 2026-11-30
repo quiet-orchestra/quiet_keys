@@ -8,3 +8,17 @@ pub use keyboard_layout::*;
 
 mod ux;
 pub use ux::*;
+
+impl From<geometry::Rect> for egui::Rect {
+    fn from(rect: geometry::Rect) -> Self {
+        let point_a = rect.get_top_left().into();
+        let point_b = rect.get_bottom_right().into();
+        egui::Rect::from_two_pos(point_a, point_b)
+    }
+}
+
+impl From<geometry::Point> for egui::Pos2 {
+    fn from(point: geometry::Point) -> Self {
+        egui::Pos2{x: point.x, y: point.y}
+    }
+}

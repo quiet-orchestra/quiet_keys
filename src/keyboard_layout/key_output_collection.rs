@@ -1,8 +1,6 @@
 use serde::{Deserialize, Serialize};
 use crate::{
-    firmware_collection::HIDKeycode, 
-    labels::*, 
-    modifiers::*, 
+    firmware_collection::HIDKeycode, key_output, labels::*, modifiers::*, 
 };
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -14,11 +12,23 @@ pub struct KeyOutputLayout {
     pub modifier_list: ModifierList,
 }
 
+impl KeyOutputLayout {
+    pub fn get_map_from_key_code(&self, hid_keycode: HIDKeycode) -> Option<KeyOutputMap> {
+        for key_output_map in self.key_output_maps.clone(){
+            if key_output_map.keycode == hid_keycode {
+                return  Some(key_output_map);
+            }
+        }
+        None
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct KeyOutputMap {
     pub keycode: HIDKeycode,
     pub key_output: KeyOutput,
 }
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum KeyOutputType {
     TextOutputKey(Vec<TextOutput>),

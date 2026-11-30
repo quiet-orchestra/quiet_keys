@@ -7,13 +7,12 @@ use crate::{KeyboardLayout, RegionColor, RegionMaker, key_output, keyboard_widge
 #[serde(default)] // if we add new fields, give them default values when deserializing old state
 pub struct QuietKeysApp {
 
-    
     keyboard_layout: KeyboardLayout,
-    
 
     #[serde(skip)] // This how you opt-out of serialization of a field
     current_switch: u16,
     search_entry: String,
+    keyboard_scene_rect: egui::Rect,
 
 }
 
@@ -24,6 +23,7 @@ impl Default for QuietKeysApp {
             search_entry: "".to_owned(),
             keyboard_layout: ansi104::build_keyboard(),
             current_switch: 2,
+            keyboard_scene_rect: egui::Rect::ZERO,
         }
     }
 }
@@ -36,11 +36,11 @@ impl QuietKeysApp {
 
         // Load previous app state (if any).
         // Note that you must enable the `persistence` feature for this to work.
-        if let Some(storage) = cc.storage {
-            eframe::get_value(storage, eframe::APP_KEY).unwrap_or_default()
-        } else {
+        // if let Some(storage) = cc.storage {
+        //     eframe::get_value(storage, eframe::APP_KEY).unwrap_or_default()
+        // } else {
             Default::default()
-        }
+        // }
     }
 }
 
@@ -149,17 +149,14 @@ impl eframe::App for QuietKeysApp {
                         editor_search(ui, max_search_size, min_size);
                     });
                 });
-            };
-        
-            
+            };          
         });
      
-        
         CentralPanel::default()
         .show(ui, |ui| {
             region_maker.render(RegionColor::BubbleGum, ui, |ui| {
                 egui::ScrollArea::both().show(ui, |ui| {
-                    KeyboardWidget::render( ui, &self.keyboard_layout);
+                    KeyboardWidget::render( ui, &self.keyboard_layout, &mut self.keyboard_scene_rect);
                     ui.take_available_space();
                 });
            });     

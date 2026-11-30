@@ -23,11 +23,13 @@ pub fn build_keyboard() -> KeyboardLayout {
     let key_f12 = builder.quick_key_action("F12", 69 );
 
     builder.insert_space(0.25);
+    
 
     let key_prtsc = builder.quick_key_action("PrtSc", 70 );
     let key_scroll_lock = builder.quick_key_action("Scroll\nLock", 71 );
     let key_pause_break = builder.quick_key_action("Pause\n\nBreak", 72 );
 
+    builder.insert_vertical_space(0.25);
     builder.new_row();
 
     let key_grave_tilde = builder.quick_key_symbolic("`", "~", 53);
@@ -67,7 +69,11 @@ pub fn build_keyboard() -> KeyboardLayout {
     let key_p = builder.quick_key_alphabetic( "p", "P",19);
     let key_left_bracket_left_curly_brace = builder.quick_key_symbolic( "[","{", 0x2f);
     let key_right_bracket_right_curly_brace = builder.quick_key_symbolic( "]","}", 0x30);
+    builder.set_width(1.5);
     let key_backslash_pipe = builder.quick_key_symbolic( "\\","|", 0x31);
+    builder.set_width(1.);
+    builder.insert_space(0.25);
+    
     let key_delete = builder.quick_key_action("Delete", 0x4C);
     let key_end = builder.quick_key_action("End", 0x4D);
     let key_pgdn = builder.quick_key_action("PgDn", 0x4E);
@@ -86,7 +92,7 @@ pub fn build_keyboard() -> KeyboardLayout {
     let key_l = builder.quick_key_alphabetic("l", "L", 15);
     let key_semicolon_colon = builder.quick_key_symbolic( ";",":", 0x33);
     let key_single_quote_double_quote = builder.quick_key_symbolic( "\'","\"", 0x34);
-    let key_enter = builder.quick_key_action_with_width("Enter", 40, 1.5);
+    let key_enter = builder.quick_key_action_with_width("Enter", 40, 2.25);
 
     builder.new_row();
 
@@ -127,6 +133,8 @@ pub fn build_keyboard() -> KeyboardLayout {
 
     //keypad
     builder.reset_with_horizontal_offset(18.5);
+    builder.new_row();
+    builder.insert_vertical_space(0.25);
     let keypad_num_lock = builder.quick_key_action("Num\nLock", 0x53);
     let keypad_forward_slash = builder.quick_key_single("/", 84);
     let keypad_star = builder.quick_key_single("*", 85);
@@ -157,6 +165,7 @@ pub fn build_keyboard() -> KeyboardLayout {
     builder.new_row();
     
     let keypad_zero_ins = builder.quick_key_numpad_and_action("0", "Ins", 98);
+    builder.set_width(2.);
     let keypad_period_del = builder.quick_key_numpad_and_action(".", "Del", 99);
 
 

@@ -9,6 +9,16 @@ pub struct FirmwareLayout {
     pub hid_keycode_maps: Vec<HIDKeycodeMap>,
 }
 
+impl FirmwareLayout {
+    pub fn get_maps_from_id(&self, switch_id: u16) -> Vec<HIDKeycodeMap>{
+         self.hid_keycode_maps
+            .iter()
+            .cloned()
+            .filter(|map| map.switch_id == switch_id)
+            .collect()
+    }
+}
+
 #[derive(Copy, Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct HIDKeycodeMap {
@@ -18,7 +28,7 @@ pub struct HIDKeycodeMap {
     pub layer: u8,
 }
 
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct HIDKeycode {
     #[serde(

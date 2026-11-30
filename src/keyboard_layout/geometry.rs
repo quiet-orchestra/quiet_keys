@@ -139,7 +139,7 @@ pub fn angle_is_zero(angle: &Angle<f32>) -> bool {
     angle.in_turns() == 0.
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Copy, Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Rect {
     pub x: f32,
@@ -157,6 +157,14 @@ impl Default for Rect {
 }
 
 impl Rect {
+    pub fn new(point_one: Point, point_two: Point) -> Rect {
+        Rect { x: point_one.x, y: point_one.y, width: point_two.x - point_one.x, height: point_two.y - point_one.y }
+    }
+
+    pub fn zero() -> Rect {
+        Rect { x: 0., y: 0., width: 0., height: 0. }
+    }
+
     pub fn within_rect(&self, point: Point) -> bool {
         point.x > self.x && 
         point.x < self.x2() &&
@@ -164,11 +172,30 @@ impl Rect {
         point.y < self.y2()
     }
 
-    fn x2(&self) -> f32{
+    pub fn scale_points(self, scale: Point) -> Self{
+        let points = self.get_points();
+        Self::new(points.0.scale(scale), points.1.scale(scale))
+    }
+
+    // pub fn scale_from_points(self, scale: Point, origin: Point, destination: Point) -> Self{
+    //     let points = self.get_points();
+    //     Self::new(points.0.scale(scale), points.1.scale(scale))
+    // }
+
+    pub fn offset(self, offset: Point) -> Self {
+        Rect { 
+            x: self.x + offset.x,
+            y: self.y + offset.y, 
+            width: self.width, 
+            height: self.height 
+        }
+    }
+
+    pub fn x2(&self) -> f32{
         self.x + self.width
     }
 
-    fn y2(&self) -> f32{
+    pub fn y2(&self) -> f32{
         self.y + self.height
     }
 
@@ -204,12 +231,33 @@ impl Rect {
         return Rect { x, y, width, height };
     }
 
+    pub fn get_points(&self) -> (Point,Point) {
+        (
+            Point{
+                x: self.x, 
+                y: self.y,
+            },
+            Point{
+                x: self.x2(), 
+                y: self.y2(),
+            },
+        )
+    }
+
 }
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 pub struct Point {
     pub x: f32,
     pub y: f32,
+}
+impl Point {
+    pub fn new(x: f32, y: f32) -> Self {
+        Point {x, y}
+    }
+    pub fn scale(self, scale: Point) -> Self {
+        Point { x: self.x * scale.x, y: self.y * scale.y }
+    }
 }
 
 fn is_one<T: One + PartialEq>(value: &T) -> bool {

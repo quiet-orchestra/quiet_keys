@@ -1,23 +1,49 @@
-use egui::{Color32, Pos2, Stroke, Ui,};
-use crate::{keyboard_layout::*, physical_collection::SwitchMap};
+use egui::{Color32, Pos2, Rect, Scene, Stroke, Ui, Vec2, vec2};
+use crate::{keyboard_layout::*, keys::Key,};
 
 pub struct KeyboardWidget{
-
+    
 }
 
 impl KeyboardWidget {
-    pub fn render(ui: &mut Ui, keyboard_layout: &KeyboardLayout) {
+    pub fn render(ui: &mut Ui, keyboard_layout: &KeyboardLayout, scene_rect: &mut egui::Rect) {
         ui.label(format!("Keyboard Layout {}", keyboard_layout.metadata));
-        let painter = ui.painter();
+        
         let mut render_rect = ui.max_rect();
         render_rect.set_top(render_rect.top() + render_rect.height() - ui.available_height());
-        let (width, height) = (render_rect.width(), render_rect.height());
 
-        let center = render_rect.center();
-        let rect = egui::Rect::from_center_size(center, ui.available_size());
-        painter.circle(center, 50., Color32::from_black_alpha(20), Stroke::new(2., Color32::from_rgb(0, 50, 200)));
-        painter.rect(rect, 0, Color32::TRANSPARENT, Stroke::new(2., Color32::BLACK), egui::StrokeKind::Middle);
-        painter.rect(render_rect, 0, Color32::TRANSPARENT, Stroke::new(2., Color32::BLUE), egui::StrokeKind::Middle);
+        let keyboard_rect: egui::Rect = keyboard_layout.get_rect().into();
+        let keylist = keyboard_layout.clone().to_keylist();
+
+        let vertical_scale = render_rect.height() / keyboard_rect.height();
+        let horizontal_scale = render_rect.width() / keyboard_rect.width();
+        let keyboard_scale = vec2(horizontal_scale,vertical_scale, );
+        let keyboard_rect = keyboard_rect.scale_from_center2(keyboard_scale);
+        if scene_rect.area() == 0.0{
+            *scene_rect = keyboard_rect.clone().scale_from_center2(Vec2 { x: 1.1, y: 1.1 });
+        }
+        Scene::new()
+        .zoom_range(0.75..=5.)
+        .show(ui, scene_rect, |ui|{
+            
+            // let painter = ui.painter();
+            // painter.rect(keyboard_rect, 0, Color32::TRANSPARENT, Stroke::new(2., Color32::BLUE), egui::StrokeKind::Middle);
+            for key in keylist.keylist {
+                draw_key(&key, Vec2::splat(keyboard_scale.x), Vec2 { x: (render_rect.width() - horizontal_scale )/ -2., y: (render_rect.height() - vertical_scale) / -2. }, ui);
+            }
+        });
     }
 }
 
+fn draw_key(key: &Key, scale: Vec2, offset: Vec2, ui: &mut Ui) -> (u16, geometry::Rect) {
+    let painter = ui.painter();
+    let switch_rect = key.switch_map.rect.scale_points(scale.into()).offset(offset.into());
+    painter.rect(switch_rect.into(), 2., Color32::from_white_alpha(50), Stroke::new(2., Color32::BLACK), egui::StrokeKind::Inside);
+    (key.switch_map.switch_id, switch_rect)
+}
+
+impl From<Vec2> for geometry::Point {
+    fn from(vec2: Vec2) -> Self {
+        geometry::Point::new(vec2.x, vec2.y)
+    }
+} 

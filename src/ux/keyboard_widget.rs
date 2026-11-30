@@ -1,5 +1,5 @@
 use egui::{Color32, Pos2, Rect, Scene, Stroke, Ui, Vec2, vec2};
-use crate::{keyboard_layout::*, keys::Key,};
+use crate::{key_output_collection::KeyOutputMap, keyboard_layout::*, keys::Key,};
 
 pub struct KeyboardWidget{
     
@@ -37,8 +37,16 @@ impl KeyboardWidget {
 
 fn draw_key(key: &Key, scale: Vec2, offset: Vec2, ui: &mut Ui) -> (u16, geometry::Rect) {
     let painter = ui.painter();
+    let color = match key.key_output_maps.clone().pop().unwrap().key_output{
+        key_output_collection::KeyOutput::Single(key_output_type) => match  key_output_type {
+            key_output_collection::KeyOutputType::TextOutputKey(_) => Color32::WHITE,
+            key_output_collection::KeyOutputType::ModifierKey { modifier_index: _, labels: _ } => Color32::BLUE,
+            key_output_collection::KeyOutputType::ActionKey(_) => Color32::RED,
+        },
+        key_output_collection::KeyOutput::Locktype(_) => Color32::PURPLE,
+    };
     let switch_rect = key.switch_map.rect.scale_points(scale.into()).offset(offset.into());
-    painter.rect(switch_rect.into(), 2., Color32::from_white_alpha(50), Stroke::new(2., Color32::BLACK), egui::StrokeKind::Inside);
+    painter.rect(switch_rect.into(), 2., color, Stroke::new(2., Color32::BLACK), egui::StrokeKind::Inside);
     (key.switch_map.switch_id, switch_rect)
 }
 

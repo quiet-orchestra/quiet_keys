@@ -1,4 +1,4 @@
-use egui::{Align2, Color32, FontId, Rect, Scene, Stroke, Ui, Vec2};
+use egui::{Align2, Color32, FontId, Rect, Scene, Stroke, Theme, Ui, Vec2};
 use crate::{firmware_collection::FIRMWARE_LAYER_LIMIT, key_output_collection::*, keyboard_layout::*, keys::{Key, KeyList}, labels::Label as KeyLabel};
 
 pub struct KeyboardWidget{
@@ -7,7 +7,7 @@ pub struct KeyboardWidget{
 
 impl KeyboardWidget {
     pub fn render(ui: &mut Ui, keyboard_layout: &KeyboardLayout, selected_switch: &mut Option<u16>, scene_rect: &mut egui::Rect) {
-        ui.label(format!("Keyboard Layout {}", keyboard_layout.metadata));
+        ui.label(format!("Keyboard Layout {}", keyboard_layout.metadata.lines().next().unwrap_or("undefined")));
         
         let mut render_rect = ui.max_rect();
         render_rect.set_top(render_rect.top() + render_rect.height() - ui.available_height());
@@ -22,11 +22,9 @@ impl KeyboardWidget {
         .zoom_range(0.75..=5.)
         .show(ui, scene_rect, |ui|{
             let keyboard_container = KeyboardContatiner::build_from_keylist(keylist, keyboard_rect, render_rect);
-            let painter = ui.painter();
+            let painter = ui.painter(); 
             painter.rect(render_rect, 0, Color32::TRANSPARENT, Stroke::new(2., Color32::BLUE), egui::StrokeKind::Outside);
             keyboard_container.render(0, selected_switch, ui);
-
-
         });
     }
 }
@@ -45,16 +43,6 @@ struct KeyboardContatiner{
 }
 
 impl KeyboardContatiner {
-    fn new(
-        render_rect: Rect,
-        keyboard_rect: Rect,
-    ) -> Self {
-        KeyboardContatiner { 
-            render_rect, 
-            keyboard_rect,
-            keys: Vec::new(),
-        }
-    }
 
     fn get_scale(&self) -> Vec2 {
         let (render_rect, keyboard_rect) = (self.render_rect, self.keyboard_rect);
@@ -65,11 +53,15 @@ impl KeyboardContatiner {
     } 
 
     fn render(&self, layer: usize, selected_switch: &mut Option<u16>, ui: &mut Ui){
+
+        let mut selection_rect = None;
         for key_contatiner in &self.keys {
-            key_contatiner.render(layer, selected_switch, ui);
+            key_contatiner.render(layer, selected_switch, &mut selection_rect, ui);
+        }
+        if let Some(rect) = selection_rect {
+            ui.painter().rect(rect, 5., Color32::TRANSPARENT, Stroke::new(10., Color32::BLUE), egui::StrokeKind::Outside);
         }
     }
-
         
     fn build_from_keylist(keylist: KeyList, keyboard_rect: Rect, render_rect: Rect) -> Self {
         let mut keyboard_container = Self { render_rect, keyboard_rect, keys: Vec::new() };
@@ -108,7 +100,7 @@ impl KeyContatiner {
         key_containter_list
     }
 
-    fn render(&self, layer_id: usize, selected_switch: &mut Option<u16>, ui: &mut Ui){
+    fn render(&self, layer_id: usize, selected_switch: &mut Option<u16>, selection_rect: &mut Option<Rect>, ui: &mut Ui){
         let interaction = ui.interact(self.rect, ui.id().with(self.id), egui::Sense::click());
 
         if interaction.clicked() {
@@ -117,10 +109,15 @@ impl KeyContatiner {
 
         let painter = ui.painter();
         let rect = self.rect;
-        painter.rect(rect, 4., Color32::WHITE, Stroke::new(2., Color32::BLACK), egui::StrokeKind::Inside);
+        let (key_color, stroke_color) = if ui.ctx().theme() == Theme::Light {(Color32::WHITE,Color32::BLACK)} else {(Color32::from_rgb(20, 20, 20), Color32::GRAY)};
+        painter.rect(rect, 4., key_color, Stroke::new(1., stroke_color), egui::StrokeKind::Inside);
         if let Some(label) = self.labels[0].first(){
             let text = label.custom_text.clone().unwrap_or("N/A".to_string());
-            painter.text(rect.center(), Align2::CENTER_CENTER, text, FontId::default(), Color32::BLACK);
+            painter.text(rect.center(), Align2::CENTER_CENTER, text, FontId::default(), stroke_color);
+        }
+
+        if let Some(id) = selected_switch && *id == self.id {
+            *selection_rect = Some(self.rect);
         }
         
     }

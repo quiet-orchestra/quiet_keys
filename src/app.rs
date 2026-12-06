@@ -1,4 +1,4 @@
-use egui::{CentralPanel, Vec2};
+use egui::{CentralPanel, Vec2, Visuals};
 
 use crate::{KeyboardLayout, RegionColor, RegionMaker, key_output, keyboard_widget::KeyboardWidget, premade_layouts::ansi104, search::SearchWidget};
 
@@ -22,7 +22,7 @@ impl Default for QuietKeysApp {
             // Example stuff:
             search_entry: "".to_owned(),
             keyboard_layout: ansi104::build_keyboard(),
-            switch_selected: Some(2),
+            switch_selected: None,
             keyboard_scene_rect: egui::Rect::ZERO,
         }
     }
@@ -33,7 +33,9 @@ impl QuietKeysApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         // This is also where you can customize the look and feel of egui using
         // `cc.egui_ctx.set_visuals` and `cc.egui_ctx.set_fonts`.
-
+        let mut system_mode = Visuals::dark();
+        system_mode.text_edit_bg_color = Some(Visuals::dark().extreme_bg_color);
+        cc.egui_ctx.set_visuals(system_mode);
         // Load previous app state (if any).
         // Note that you must enable the `persistence` feature for this to work.
         // if let Some(storage) = cc.storage {

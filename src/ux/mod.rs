@@ -1,4 +1,4 @@
-use egui::{Color32, Vec2};
+use egui::Color32;
 
 pub mod top_ribbon;
 pub mod keyboard_widget;
@@ -30,7 +30,7 @@ impl RegionMaker {
     color: RegionColor,
     ui: &mut egui::Ui,
     content:  impl FnOnce(&mut egui::Ui)){
-        let (background_color, content_color) = Self::color_map(color);
+        let (background_color, content_color) = Self::color_map(color, ui);
         egui::Frame::new()
         .fill(background_color)
         .corner_radius(self.region_corner_radius)
@@ -46,12 +46,22 @@ impl RegionMaker {
             });
         });
     }
-    fn color_map(color: RegionColor) -> (Color32,Color32){
-        match color {
-            RegionColor::BubbleGum => (Color32::from_rgb(190, 140, 180), Color32::from_rgb(200, 160, 200)),
-            RegionColor::Beige => (Color32::from_rgb(190, 180, 140), Color32::from_rgb(200, 200, 160)),
-            RegionColor::Celeste => (Color32::from_rgb(140, 180, 190), Color32::from_rgb(160, 200, 200)),
+    fn color_map(color: RegionColor, ui: &mut egui::Ui) -> (Color32,Color32){
+        if ui.ctx().theme() == egui::Theme::Light{
+            match color {
+                RegionColor::BubbleGum => (Color32::from_rgb(190, 140, 180), Color32::from_rgb(200, 160, 200)),
+                RegionColor::Beige => (Color32::from_rgb(190, 180, 140), Color32::from_rgb(200, 200, 160)),
+                RegionColor::Celeste => (Color32::from_rgb(140, 180, 190), Color32::from_rgb(160, 200, 200)),
+            }
         }
+        else {
+            match color {
+                RegionColor::BubbleGum => (Color32::from_rgb(100, 50, 90), Color32::from_rgb(110, 70, 110)),
+                RegionColor::Beige => (Color32::from_rgb(100, 90, 50), Color32::from_rgb(110, 110, 70)),
+                RegionColor::Celeste => (Color32::from_rgb(50, 90, 100), Color32::from_rgb(70, 120, 110)),
+            }
+        }
+
     }
 }
 

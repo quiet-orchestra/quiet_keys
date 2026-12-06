@@ -20,7 +20,7 @@ fn is_true(boolean: &bool) -> bool {
 }
 
 impl Label {
-    pub fn with_label(self, label: String) -> Self {
+    pub fn with_text(self, label: String) -> Self {
         Label { custom_text: Some(label), ..self }
     }
     pub fn with_position(self, position: LabelPosition) -> Self {

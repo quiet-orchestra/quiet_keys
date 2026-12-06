@@ -94,7 +94,7 @@ impl KeyboardKeyBuilder {
     pub fn quick_key_modifier(&mut self, label: impl Into<String>, modifier_index: ModifierIndex, keycode_id: u16) -> Key {
         let label = label.into();
         //Construct label and then modifier
-        let key_label = Label::default().with_label(label.clone()).with_position(LabelPosition::MiddleLeft);
+        let key_label = Label::default().with_text(label.clone()).with_position(LabelPosition::MiddleLeft);
         let key_output = KeyOutputType::ModifierKey { modifier_index, labels: vec![key_label]}.to_key_output();
 
         //Register modifier
@@ -110,7 +110,7 @@ impl KeyboardKeyBuilder {
 
     pub fn quick_key_action(&mut self, label: impl Into<String>, keycode_id: u16) -> Key {
         //Construct label and then modifier
-        let key_label = Label::default().with_label(label.into()).with_position(self.one_label_position);
+        let key_label = Label::default().with_text(label.into()).with_position(self.one_label_position);
         let key_output = KeyOutputType::ActionKey(key_label).to_key_output();
 
         self.quick_key(key_output, keycode_id)
@@ -130,7 +130,7 @@ impl KeyboardKeyBuilder {
     pub fn quick_key_numpad_and_action(&mut self, text: impl Into<String>, action_label: impl Into<String>, keycode_id: u16) -> Key {
         let output_text = text.into();
         let numpad_label = Label::default().with_position(self.two_labels_position[1]);
-        let action_label = Label::default().with_label(action_label.into()).with_position(self.two_labels_position[0]);
+        let action_label = Label::default().with_text(action_label.into()).with_position(self.two_labels_position[0]);
 
         let numpad_text_output = KeyOutputType::TextOutputKey(vec![TextOutput{ output_text, modifier_mask: ModifierMask::base(), label: numpad_label}]);
         let numpad_action = KeyOutputType::ActionKey(action_label);

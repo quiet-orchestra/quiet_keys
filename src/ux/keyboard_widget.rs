@@ -153,7 +153,8 @@ impl KeyOutputType {
         match self {
             KeyOutputType::TextOutputKey(text_outputs) => {
                 text_outputs.iter().map(|text_output|{
-                    text_output.label.clone()
+                    let text = text_output.output_text.to_owned();
+                    text_output.label.clone().with_text(text)
                 }).collect()
             },
             KeyOutputType::ModifierKey { modifier_index: _, labels } => {

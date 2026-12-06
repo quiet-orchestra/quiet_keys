@@ -1,4 +1,4 @@
-use egui::{CentralPanel, Vec2, Visuals};
+use egui::{CentralPanel, Color32, Vec2, Visuals};
 
 use crate::{KeyboardLayout, RegionColor, RegionMaker, key_output, keyboard_widget::KeyboardWidget, premade_layouts::ansi104, search::SearchWidget};
 
@@ -33,9 +33,6 @@ impl QuietKeysApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         // This is also where you can customize the look and feel of egui using
         // `cc.egui_ctx.set_visuals` and `cc.egui_ctx.set_fonts`.
-        let mut system_mode = Visuals::dark();
-        system_mode.text_edit_bg_color = Some(Visuals::dark().extreme_bg_color);
-        cc.egui_ctx.set_visuals(system_mode);
         // Load previous app state (if any).
         // Note that you must enable the `persistence` feature for this to work.
         // if let Some(storage) = cc.storage {
@@ -56,7 +53,8 @@ impl eframe::App for QuietKeysApp {
 
     /// Called each time the UI needs repainting, which may be many times per second.
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        
+        let bg_color = ui.visuals().panel_fill;
+        let region_frame = egui::Frame::new().inner_margin(1).fill(bg_color);
         let available_size = ui.available_size();
         let available_size = available_size * 0.9;
         let aspect_ratio = available_size.y / available_size.x;
@@ -74,6 +72,7 @@ impl eframe::App for QuietKeysApp {
 
         egui::Panel::top("top_panel")
             .default_size(ribbon_height)
+            // .frame(region_frame)
             .show(ui, |ui| {
             // The top panel is often a good place for a menu bar:
 
@@ -99,6 +98,7 @@ impl eframe::App for QuietKeysApp {
 
         egui::Panel::bottom("Info Bar")
         .max_size(ribbon_height)
+        .frame(region_frame)
         .show(ui, |ui| {
             ui.with_layout(egui::Layout::left_to_right(egui::Align::RIGHT), |ui| {
                 powered_by_egui_and_eframe(ui);
@@ -108,6 +108,7 @@ impl eframe::App for QuietKeysApp {
         
 
         egui::Panel::bottom("settings panel")
+        .frame(region_frame)
         .exact_size(key_editor_height)
         .show(ui, |ui| {
             let mut key_editor = |ui: &mut egui::Ui, max_size: Vec2, min_size: Vec2|{
@@ -155,6 +156,7 @@ impl eframe::App for QuietKeysApp {
         });
      
         CentralPanel::default()
+        .frame(region_frame)
         .show(ui, |ui| {
             region_maker.render(RegionColor::BubbleGum, ui, |ui| {
                 egui::ScrollArea::both().show(ui, |ui| {

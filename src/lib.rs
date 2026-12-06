@@ -22,3 +22,9 @@ impl From<geometry::Point> for egui::Pos2 {
         egui::Pos2{x: point.x, y: point.y}
     }
 }
+
+impl From<egui::Pos2> for geometry::Point {
+    fn from(point: egui::Pos2) -> Self {
+        geometry::Point{x: point.x, y: point.y}
+    }
+}

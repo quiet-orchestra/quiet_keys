@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use crate::{
-    firmware_collection::{FIRMWARE_LAYER_LIMIT, HIDKeycode, HIDKeycodeMap}, key_output, labels::*, modifiers::*, 
+    firmware_collection::{FIRMWARE_LAYER_LIMIT, HIDKeycode, HIDKeycodeMap}, labels::*, modifiers::*, 
 };
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

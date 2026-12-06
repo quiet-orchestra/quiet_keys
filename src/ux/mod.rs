@@ -22,7 +22,7 @@ impl RegionMaker {
         }
     }
     pub fn get_padding_width(&self) -> f32{
-        (self.region_padding + self.content_padding) * 2.
+        (self.region_padding + PANEL_PADDING) * 2. 
     } 
 
     pub fn render(
@@ -82,3 +82,4 @@ const REGION_CORNER_RADIUS_RATIO: f32 = 6.;
 const REGION_PADDING_RATIO: f32 = 12.;
 const CONTENT_CORNER_RADIUS_RATIO: f32 = 3.;
 const CONTENT_PADDING_RATIO: f32 = 2.;
+pub const PANEL_PADDING: f32 = 1.;

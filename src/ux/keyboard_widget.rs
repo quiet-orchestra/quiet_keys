@@ -113,7 +113,8 @@ impl KeyContatiner {
 
         let painter = ui.painter();
         let rect = self.rect;
-        let (key_color, stroke_color) = if ui.ctx().theme() == Theme::Light {(Color32::WHITE,Color32::BLACK)} else {(Color32::from_rgb(20, 20, 20), Color32::LIGHT_GRAY)};
+        let (key_color, stroke_color) = (ui.visuals().panel_fill, ui.visuals().text_color());
+        // let (key_color, stroke_color) = if ui.ctx().theme() == Theme::Light {(Color32::WHITE,Color32::BLACK)} else {(Color32::from_rgb(20, 20, 20), Color32::LIGHT_GRAY)};
         painter.rect(rect, 4., key_color, Stroke::new(1., stroke_color), egui::StrokeKind::Inside);
         if let Some(label) = self.labels[0].first(){
             let text = label.custom_text.clone().unwrap_or("N/A".to_string());

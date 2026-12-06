@@ -46,8 +46,6 @@ impl QuietKeysApp {
     }
 }
 
-
-
 impl eframe::App for QuietKeysApp {
     /// Called by the framework to save state before shutdown.
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
@@ -57,7 +55,7 @@ impl eframe::App for QuietKeysApp {
     /// Called each time the UI needs repainting, which may be many times per second.
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let bg_color = ui.visuals().panel_fill;
-        let region_frame = egui::Frame::new().inner_margin(1).fill(bg_color);
+        let region_frame = egui::Frame::new().inner_margin(crate::PANEL_PADDING).fill(bg_color);
         let available_size = ui.available_size();
         let available_size = available_size * 0.9;
         let aspect_ratio = available_size.y / available_size.x;
@@ -139,7 +137,7 @@ impl eframe::App for QuietKeysApp {
                     ui.vertical(|ui|{
                         let max_editor_size =  Vec2{x: editor_available_size.x - region_maker.get_padding_width(), y: editor_available_size.x};
                         let max_search_size =  Vec2{x: editor_available_size.x - region_maker.get_padding_width(), y: editor_available_size.x * 2.};
-                        let min_size = Vec2{x: editor_available_size.x - region_maker.get_padding_width(), y: 0.};
+                        let min_size = Vec2{x: editor_available_size.x - region_maker.get_padding_width(), y: editor_available_size.y / 2. - region_maker.get_padding_width()};
                         key_editor(ui, max_editor_size, min_size);
                         editor_search(ui, max_search_size, min_size);
                     });

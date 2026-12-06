@@ -10,20 +10,27 @@ pub struct RegionMaker{
     region_padding: f32,
     content_corner_radius: f32,
     content_padding: f32,
+    region_spacing: f32
 }
 
 impl RegionMaker {
-    pub fn new(scale: f32) -> RegionMaker {
+    pub fn new(x_scale: f32, y_scale: f32) -> RegionMaker {
         RegionMaker { 
-            region_corner_radius: REGION_CORNER_RADIUS_RATIO * scale, 
-            region_padding: REGION_PADDING_RATIO * scale, 
-            content_corner_radius: CONTENT_CORNER_RADIUS_RATIO * scale, 
-            content_padding: CONTENT_PADDING_RATIO * scale, 
+
+            region_corner_radius: REGION_CORNER_RADIUS_RATIO * y_scale, 
+            region_padding: REGION_PADDING_RATIO * y_scale, 
+            content_corner_radius: CONTENT_CORNER_RADIUS_RATIO * y_scale, 
+            content_padding: CONTENT_PADDING_RATIO * y_scale,
+            region_spacing: PANEL_SPACING * x_scale,
         }
     }
-    pub fn get_padding_width(&self) -> f32{
-        (self.region_padding + PANEL_PADDING) * 2. 
+    pub fn padding_width(&self) -> f32 {
+        (self.region_padding + self.content_padding) * 2.
     } 
+
+    pub fn spacing(&self) -> f32 {
+        self.region_spacing
+    }
 
     pub fn render(
     &self,
@@ -82,4 +89,4 @@ const REGION_CORNER_RADIUS_RATIO: f32 = 6.;
 const REGION_PADDING_RATIO: f32 = 12.;
 const CONTENT_CORNER_RADIUS_RATIO: f32 = 3.;
 const CONTENT_PADDING_RATIO: f32 = 2.;
-pub const PANEL_PADDING: f32 = 1.;
+pub const PANEL_SPACING: f32 = 1.5;

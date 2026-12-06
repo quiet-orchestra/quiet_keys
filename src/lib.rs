@@ -28,3 +28,5 @@ impl From<egui::Pos2> for geometry::Point {
         geometry::Point{x: point.x, y: point.y}
     }
 }
+
+pub const REF_HEIGHT: f32 = 640.;

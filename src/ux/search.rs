@@ -16,9 +16,7 @@ impl SearchWidget {
 }
 
 fn set_searchbar(ui: &mut Ui, content: impl FnOnce(&mut Ui) ) {
-    let current_bg = ui.visuals_mut().text_edit_bg_color();
     
     content(ui);
-    // ui.visuals_mut().text_edit_bg_color = Some(current_bg);
 
 }

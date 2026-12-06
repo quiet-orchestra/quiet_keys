@@ -5,9 +5,9 @@ pub struct KeyboardWidget{
     
 }
 
-const TEXT_SCALING_FACTOR: f32 = 3.;
+const TEXT_SCALING_FACTOR: f32 = 4.;
 const FONT_SIZE: f32 = 12. * TEXT_SCALING_FACTOR;
-const KEY_RADIUS: f32 = 4. *TEXT_SCALING_FACTOR;
+const KEY_RADIUS: f32 = 4. * TEXT_SCALING_FACTOR;
 const KEY_STROKE_WIDTH: f32 = 0.8 * TEXT_SCALING_FACTOR;
 const SELECTION_RADIUS: f32 = 5. * TEXT_SCALING_FACTOR;
 const SELECTION_WIDTH:f32 = 10. * TEXT_SCALING_FACTOR;
@@ -15,8 +15,9 @@ const SELECTION_WIDTH:f32 = 10. * TEXT_SCALING_FACTOR;
 impl KeyboardWidget {
     pub fn render(ui: &mut Ui, keyboard_layout: &KeyboardLayout, selected_switch: &mut Option<u16>, scene_rect: &mut egui::Rect) {
         ui.label(format!("Keyboard Layout {}", keyboard_layout.metadata.lines().next().unwrap_or("undefined")));
-        
+
         let mut render_rect = ui.max_rect();
+        let text_scale = render_rect.height() / crate::REF_HEIGHT;
         render_rect.set_top(render_rect.top() + render_rect.height() - ui.available_height());
 
         let keyboard_rect: egui::Rect = keyboard_layout.get_rect().into();
@@ -31,12 +32,12 @@ impl KeyboardWidget {
             *scene_rect = render_rect.clone().scale_from_center2(Vec2 { x: 1.1, y: 1.1 });
         }
         Scene::new()
-        .zoom_range(0.0..=5.)
+        .zoom_range(0.05..=5.)
         .show(ui, scene_rect, |ui|{
             let keyboard_container = KeyboardContatiner::build_from_keylist(keylist, keyboard_rect, render_rect);
             let painter = ui.painter(); 
             painter.rect(render_rect, 0, Color32::TRANSPARENT, Stroke::new(2., Color32::BLUE), egui::StrokeKind::Outside);
-            keyboard_container.render(0, selected_switch, ui);
+            keyboard_container.render(0, text_scale, selected_switch, ui);
         });
     }
 }
@@ -64,11 +65,11 @@ impl KeyboardContatiner {
         Vec2 { x: horizontal_scale, y: vertical_scale }
     } 
 
-    fn render(&self, layer: usize, selected_switch: &mut Option<u16>, ui: &mut Ui){
+    fn render(&self, layer: usize, text_scale: f32,  selected_switch: &mut Option<u16>, ui: &mut Ui){
 
         let mut selection_rect = None;
         for key_contatiner in &self.keys {
-            key_contatiner.render(layer, selected_switch, &mut selection_rect, ui);
+            key_contatiner.render(layer, text_scale, selected_switch, &mut selection_rect, ui);
         }
         if let Some(rect) = selection_rect {
             ui.painter().rect(rect, SELECTION_RADIUS, Color32::TRANSPARENT, Stroke::new(SELECTION_WIDTH, Color32::BLUE), egui::StrokeKind::Outside);
@@ -87,12 +88,11 @@ impl KeyboardContatiner {
 struct KeyContatiner {
     id: u16,
     rect: Rect,
-    labels: [Vec<KeyLabel>;FIRMWARE_LAYER_LIMIT]
-
+    labels: [Vec<KeyLabel>;FIRMWARE_LAYER_LIMIT],
 }
 
 impl KeyContatiner {
-    fn from_keylist(key_list: Vec<Key>, scale: Vec2, offset: egui::Pos2) -> Vec<Self> {
+    fn from_keylist(key_list: Vec<Key>, scale: Vec2, offset: egui::Pos2,) -> Vec<Self> {
         let mut key_containter_list = Vec::new();
         for key in key_list {
             let mut labels = [const { Vec::new() };FIRMWARE_LAYER_LIMIT];
@@ -105,27 +105,27 @@ impl KeyContatiner {
                 KeyContatiner { 
                     id: key.switch_map.switch_id, 
                     rect: key.switch_map.rect.scale(scale.x, scale.y).offset(offset.into()).into(), 
-                    labels
+                    labels,
                 }
             );
         }
         key_containter_list
     }
 
-    fn render(&self, layer_id: usize, selected_switch: &mut Option<u16>, selection_rect: &mut Option<Rect>, ui: &mut Ui){
+    fn render(&self, layer_id: usize, text_scale: f32, selected_switch: &mut Option<u16>, selection_rect: &mut Option<Rect>, ui: &mut Ui){
         let interaction = ui.interact(self.rect, ui.id().with(self.id), egui::Sense::click());
 
         if interaction.clicked() {
             *selected_switch = Some(self.id);
         }
-
+        let text_size = text_scale * FONT_SIZE;
         let painter = ui.painter();
         let rect = self.rect;
         let (key_color, stroke_color) = (ui.visuals().panel_fill, ui.visuals().text_color());
         painter.rect(rect, KEY_RADIUS, key_color, Stroke::new(KEY_STROKE_WIDTH, stroke_color), egui::StrokeKind::Inside);
         if let Some(label) = self.labels[0].first(){
             let text = label.custom_text.clone().unwrap_or("N/A".to_string());
-            painter.text(rect.center(), Align2::CENTER_CENTER, text, FontId::monospace(FONT_SIZE), stroke_color);
+            painter.text(rect.center(), Align2::CENTER_CENTER, text, FontId::monospace(text_size), stroke_color);
         }
 
         if let Some(id) = selected_switch && *id == self.id {

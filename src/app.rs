@@ -33,9 +33,17 @@ impl QuietKeysApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         // This is also where you can customize the look and feel of egui using
         // `cc.egui_ctx.set_visuals` and `cc.egui_ctx.set_fonts`.
+        //Set theme visuals
         let mut dark = egui::Visuals::dark();
         dark.override_text_color = Some(egui::Color32::LIGHT_GRAY);
         cc.egui_ctx.set_visuals_of(egui::Theme::Dark, dark);
+
+        //Set fonts
+        let mut fonts = egui::FontDefinitions::default();
+        // fonts.font_data.
+        let font_definitions = fonts;
+        cc.egui_ctx.set_fonts(font_definitions);
+
         // Load previous app state (if any).
         // Note that you must enable the `persistence` feature for this to work.
         // if let Some(storage) = cc.storage {

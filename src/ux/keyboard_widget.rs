@@ -14,12 +14,16 @@ impl KeyboardWidget {
 
         let keyboard_rect: egui::Rect = keyboard_layout.get_rect().into();
         let keylist = keyboard_layout.to_keylist();
-      
+
+        let render_rect_width_offset = ((render_rect.height()/keyboard_rect.height() * keyboard_rect.width()) - render_rect.width()) / 2.;
+        render_rect.min.x -= render_rect_width_offset;
+        render_rect.max.x += render_rect_width_offset;
+
         if scene_rect.area() == 0.0{
             *scene_rect = render_rect.clone().scale_from_center2(Vec2 { x: 1.1, y: 1.1 });
         }
         Scene::new()
-        .zoom_range(0.75..=5.)
+        .zoom_range(0.5..=5.)
         .show(ui, scene_rect, |ui|{
             let keyboard_container = KeyboardContatiner::build_from_keylist(keylist, keyboard_rect, render_rect);
             let painter = ui.painter(); 
@@ -109,7 +113,7 @@ impl KeyContatiner {
 
         let painter = ui.painter();
         let rect = self.rect;
-        let (key_color, stroke_color) = if ui.ctx().theme() == Theme::Light {(Color32::WHITE,Color32::BLACK)} else {(Color32::from_rgb(20, 20, 20), Color32::GRAY)};
+        let (key_color, stroke_color) = if ui.ctx().theme() == Theme::Light {(Color32::WHITE,Color32::BLACK)} else {(Color32::from_rgb(20, 20, 20), Color32::LIGHT_GRAY)};
         painter.rect(rect, 4., key_color, Stroke::new(1., stroke_color), egui::StrokeKind::Inside);
         if let Some(label) = self.labels[0].first(){
             let text = label.custom_text.clone().unwrap_or("N/A".to_string());

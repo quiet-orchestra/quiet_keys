@@ -5,7 +5,7 @@ pub struct KeyboardWidget{
     
 }
 
-const TEXT_SCALING_FACTOR: f32 = 20.;
+const TEXT_SCALING_FACTOR: f32 = 3.;
 const FONT_SIZE: f32 = 12. * TEXT_SCALING_FACTOR;
 const KEY_RADIUS: f32 = 4. *TEXT_SCALING_FACTOR;
 const KEY_STROKE_WIDTH: f32 = 0.8 * TEXT_SCALING_FACTOR;

@@ -4,9 +4,9 @@
 
 pub use serde::{Deserialize, Serialize};
 
-use crate::firmware_collection::FirmwareLayout;
+use crate::firmware_collection::{FirmwareLayout, HIDKeycodeMap};
 use crate::geometry::Rect;
-use crate::key_output_collection::KeyOutputLayout;
+use crate::key_output_collection::{KeyOutputLayout, KeyOutputMap};
 use crate::keys::{Key, KeyList};
 use crate::modifiers::ModifierList;
 use crate::physical_collection::PhysicalLayout;
@@ -42,7 +42,7 @@ impl KeyboardLayout {
     pub fn get_rect(&self) -> Rect {
         self.physical_layout.get_rect()
     }
-    pub fn to_keylist(self) -> KeyList {
+    pub fn to_keylist(&self) -> KeyList {
         let KeyboardLayout{
             metadata, 
             physical_layout, 
@@ -62,21 +62,15 @@ impl KeyboardLayout {
 
         let mut keylist= Vec::new();
         let modifier_list = key_output_layout.modifier_list.to_owned();
-        for switch_map in physical_layout.switch_maps {
+        for switch_map in physical_layout.switch_maps.clone() {
             let switch_id = switch_map.switch_id;
-            let hid_keycode_maps= firmware_layout.get_maps_from_id(switch_id);
-            
-            let mut key_output_maps = Vec::new();
-            for hid_keycode_map in hid_keycode_maps.clone() {
-                let key_output_map_option = key_output_layout.get_map_from_key_code(hid_keycode_map.keycode);
-                if let Some(key_output_map) = key_output_map_option {
-                    key_output_maps.push(key_output_map);
-                }
-            }
+            let hid_keycode_maps= firmware_layout.get_map_arrary_from_id(switch_id);
+            let hid_keycode_key_output_map_pairs: [Option<(HIDKeycodeMap, KeyOutputMap)>; 16] = key_output_layout.get_map_array_from_keycodes(hid_keycode_maps);
+
+
             let key = Key{
                 switch_map,
-                hid_keycode_maps,
-                key_output_maps,
+                hid_keycode_key_output_map_pairs,
             };
             keylist.push(key);
         }

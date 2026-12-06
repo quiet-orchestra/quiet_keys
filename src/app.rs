@@ -10,7 +10,7 @@ pub struct QuietKeysApp {
     keyboard_layout: KeyboardLayout,
 
     #[serde(skip)] // This how you opt-out of serialization of a field
-    current_switch: u16,
+    switch_selected: Option<u16>,
     search_entry: String,
     keyboard_scene_rect: egui::Rect,
 
@@ -22,7 +22,7 @@ impl Default for QuietKeysApp {
             // Example stuff:
             search_entry: "".to_owned(),
             keyboard_layout: ansi104::build_keyboard(),
-            current_switch: 2,
+            switch_selected: Some(2),
             keyboard_scene_rect: egui::Rect::ZERO,
         }
     }
@@ -113,7 +113,7 @@ impl eframe::App for QuietKeysApp {
                     ui.set_max_size(max_size);
                     ui.set_min_size(min_size);
                     ui.vertical(|ui|{
-                       key_output::render(&mut self.current_switch, &mut self.keyboard_layout, ui);
+                       key_output::render(&mut self.switch_selected, &mut self.keyboard_layout, ui);
                     });
                 });
             };
@@ -156,7 +156,7 @@ impl eframe::App for QuietKeysApp {
         .show(ui, |ui| {
             region_maker.render(RegionColor::BubbleGum, ui, |ui| {
                 egui::ScrollArea::both().show(ui, |ui| {
-                    KeyboardWidget::render( ui, &self.keyboard_layout, &mut self.keyboard_scene_rect);
+                    KeyboardWidget::render( ui, &self.keyboard_layout, &mut self.switch_selected,  &mut self.keyboard_scene_rect);
                     ui.take_available_space();
                 });
            });     

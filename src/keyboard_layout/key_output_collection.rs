@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use crate::{
-    firmware_collection::HIDKeycode, key_output, labels::*, modifiers::*, 
+    firmware_collection::{FIRMWARE_LAYER_LIMIT, HIDKeycode, HIDKeycodeMap}, key_output, labels::*, modifiers::*, 
 };
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -13,13 +13,18 @@ pub struct KeyOutputLayout {
 }
 
 impl KeyOutputLayout {
-    pub fn get_map_from_key_code(&self, hid_keycode: HIDKeycode) -> Option<KeyOutputMap> {
-        for key_output_map in self.key_output_maps.clone(){
-            if key_output_map.keycode == hid_keycode {
-                return  Some(key_output_map);
+    pub fn get_map_array_from_keycodes(&self, hid_keycode_map_array: [Option<HIDKeycodeMap>;FIRMWARE_LAYER_LIMIT]) -> [Option<(HIDKeycodeMap, KeyOutputMap)>; FIRMWARE_LAYER_LIMIT] {
+        let mut hid_keycode_key_output_map_pairs = [const{None};FIRMWARE_LAYER_LIMIT];
+        let mut key_output_map_vec = self.key_output_maps.clone();
+        for (key_code_index, hid_keycode_map_optional) in hid_keycode_map_array.into_iter().enumerate(){
+            if let Some(hid_keycode_map) = hid_keycode_map_optional{
+                if let Some(position) = key_output_map_vec.iter().position(|key_output_map|hid_keycode_map.keycode == key_output_map.keycode) {
+                    let key_output_map = key_output_map_vec.remove(position);
+                    hid_keycode_key_output_map_pairs[key_code_index] = Some((hid_keycode_map, key_output_map));
+                }
             }
         }
-        None
+        hid_keycode_key_output_map_pairs
     }
 }
 

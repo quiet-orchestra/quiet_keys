@@ -219,7 +219,7 @@ impl Rect {
         Point { x: self.x + (self.width / 2.) , y: self.y + (self.height / 2.)}
     }
 
-    pub fn scale_from_center(self, width_scale: f32, height_scale: f32) -> Self {
+    pub fn resize_from_center(self, width_scale: f32, height_scale: f32) -> Self {
         let center = self.get_center();
         let Rect { x: _, y: _, width, height } = self;
 
@@ -242,6 +242,17 @@ impl Rect {
                 y: self.y2(),
             },
         )
+    }
+
+    pub fn scale(self, width_scale: f32, height_scale: f32) -> Self {
+        let Rect { x, y, width, height } = self;
+
+        let width = width * width_scale;
+        let height = height * height_scale;
+
+        let x = x * width_scale;
+        let y: f32 = y * height_scale;
+        return Rect { x, y, width, height };
     }
 
 }

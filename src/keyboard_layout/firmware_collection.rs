@@ -1,6 +1,8 @@
 use num_traits::Zero;
 use serde::{Deserialize, Serialize};
 
+pub const FIRMWARE_LAYER_LIMIT: usize = 16;
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct FirmwareLayout {
@@ -10,12 +12,14 @@ pub struct FirmwareLayout {
 }
 
 impl FirmwareLayout {
-    pub fn get_maps_from_id(&self, switch_id: u16) -> Vec<HIDKeycodeMap>{
-         self.hid_keycode_maps
-            .iter()
-            .cloned()
-            .filter(|map| map.switch_id == switch_id)
-            .collect()
+    pub fn get_map_arrary_from_id(&self, switch_id: u16) -> [Option<HIDKeycodeMap>;FIRMWARE_LAYER_LIMIT]{
+        let mut hid_keycode_array: [Option<HIDKeycodeMap>;FIRMWARE_LAYER_LIMIT] = [const {None};FIRMWARE_LAYER_LIMIT];
+        for hid_keycode_map in self.hid_keycode_maps.clone() {
+            if hid_keycode_map.switch_id == switch_id && (hid_keycode_map.layer as usize) < FIRMWARE_LAYER_LIMIT{
+                hid_keycode_array[hid_keycode_map.layer as usize] = Some(hid_keycode_map);
+            }
+        }
+        hid_keycode_array
     }
 }
 

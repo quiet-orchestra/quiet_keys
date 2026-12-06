@@ -25,8 +25,9 @@ impl KeyList {
             (Vec::new(), Vec::new(), Vec::new());
         for key in self.keylist {
             switch_maps.push(key.switch_map);
-            hid_keycode_maps.extend(key.hid_keycode_maps);
-            key_output_maps.extend(key.key_output_maps);
+            let (additional_hid_keycode_maps, additional_key_output_maps): (Vec<HIDKeycodeMap>,Vec<KeyOutputMap>) = key.hid_keycode_key_output_map_pairs.into_iter().flatten().unzip();
+            hid_keycode_maps.extend(additional_hid_keycode_maps);
+            key_output_maps.extend(additional_key_output_maps);
         }
         let (physical_layout, firmware_layout, key_output_layout) = (
             PhysicalLayout {
@@ -55,8 +56,7 @@ impl KeyList {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Key {
     pub switch_map: SwitchMap,
-    pub hid_keycode_maps: Vec<HIDKeycodeMap>,
-    pub key_output_maps: Vec<KeyOutputMap>,
+    pub hid_keycode_key_output_map_pairs: [Option<(HIDKeycodeMap, KeyOutputMap)>;16],
 }
 
 impl Key {
@@ -75,15 +75,34 @@ impl Key {
                 angle: Turns(0.),
                 homing_nub: false,
             },
-            hid_keycode_maps: vec![HIDKeycodeMap {
-                switch_id,
-                layer: 0,
-                keycode,
-            }],
-            key_output_maps: vec![KeyOutputMap {
-                keycode,
-                key_output,
-            }],
+            hid_keycode_key_output_map_pairs: [
+                Some(
+                    ( HIDKeycodeMap {
+                        switch_id,
+                        keycode,
+                        layer: 0,
+                    },
+                    KeyOutputMap {
+                        keycode,
+                        key_output,
+                    })
+                ),
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+            ],
         }
     }
 }

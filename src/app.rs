@@ -1,6 +1,6 @@
 use egui::{CentralPanel, Color32, Vec2, Visuals};
 
-use crate::{KeyboardLayout, PANEL_SPACING, RegionColor, RegionMaker, key_output, keyboard_widget::KeyboardWidget, premade_layouts::ansi104, search::SearchWidget};
+use crate::{KeyboardLayout, PANEL_SPACING, RegionColor, RegionMaker, key_editor, keyboard_widget::KeyboardWidget, premade_layouts::ansi104, search::SearchWidget};
 
 /// We derive Deserialize/Serialize so we can persist app state on shutdown.
 #[derive(serde::Deserialize, serde::Serialize)]
@@ -128,7 +128,7 @@ impl eframe::App for QuietKeysApp {
                     ui.set_max_size(max_size);
                     ui.set_min_size(min_size);
                     ui.vertical(|ui|{
-                       key_output::render(&mut self.switch_selected, &mut self.keyboard_layout, ui);
+                       key_editor::render(&mut self.switch_selected, &mut self.keyboard_layout, ui);
                     });
                 });
             };

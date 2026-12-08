@@ -7,7 +7,6 @@ pub fn render(current_switch: &Option<u16>, keyboard_layout: &mut KeyboardLayout
     if let Some(switch_selected) = current_switch {
         ui.label(format!("Current switch selected is {}", switch_selected));
     }
-    
 
     ui.separator();
 

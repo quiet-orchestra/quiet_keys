@@ -6,7 +6,7 @@ pub struct KeyboardWidget{
 }
 
 const TEXT_SCALING_FACTOR: f32 = 4.;
-const FONT_SIZE: f32 = 12. * TEXT_SCALING_FACTOR;
+const FONT_SIZE: f32 = 18. * TEXT_SCALING_FACTOR;
 const KEY_RADIUS: f32 = 4. * TEXT_SCALING_FACTOR;
 const KEY_STROKE_WIDTH: f32 = 0.8 * TEXT_SCALING_FACTOR;
 const SELECTION_RADIUS: f32 = 5. * TEXT_SCALING_FACTOR;
@@ -120,19 +120,52 @@ impl KeyContatiner {
         }
         let text_size = text_scale * FONT_SIZE;
         let painter = ui.painter();
-        let rect = self.rect;
+        let key_rect = self.rect;
+        let face_rect = key_rect.scale_from_center(0.85);// Need to a change if key_front is visible
+        let front_rect = key_rect.scale_from_center(0.);
         let (key_color, stroke_color) = (ui.visuals().panel_fill, ui.visuals().text_color());
-        painter.rect(rect, KEY_RADIUS, key_color, Stroke::new(KEY_STROKE_WIDTH, stroke_color), egui::StrokeKind::Inside);
-        if let Some(label) = self.labels[0].first(){
-            let text = label.custom_text.clone().unwrap_or("N/A".to_string());
-            painter.text(rect.center(), Align2::CENTER_CENTER, text, FontId::monospace(text_size), stroke_color);
+        painter.rect(key_rect, KEY_RADIUS, key_color, Stroke::new(KEY_STROKE_WIDTH, stroke_color), egui::StrokeKind::Inside);
+        for label in &self.labels[layer_id] {
+            let (label_axis,text_alignment, rect_position) = match label.position {
+                labels::LabelPosition::TopLeft => (LabelAxis::FACE, Align2::LEFT_TOP, face_rect.left_top()),
+                labels::LabelPosition::TopCenter => (LabelAxis::FACE, Align2::CENTER_TOP, face_rect.center_top()),
+                labels::LabelPosition::TopRight => (LabelAxis::FACE, Align2::RIGHT_TOP, face_rect.right_top()),
+                labels::LabelPosition::MiddleLeft => (LabelAxis::FACE, Align2::LEFT_CENTER, face_rect.left_center()),
+                labels::LabelPosition::MiddleCenter => (LabelAxis::FACE, Align2::CENTER_CENTER, face_rect.center()),
+                labels::LabelPosition::MiddleRight => (LabelAxis::FACE, Align2::RIGHT_CENTER, face_rect.right_center()),
+                labels::LabelPosition::BottomLeft => (LabelAxis::FACE, Align2::LEFT_BOTTOM, face_rect.left_bottom()),
+                labels::LabelPosition::BottomCenter => (LabelAxis::FACE, Align2::CENTER_BOTTOM, face_rect.center_bottom()),
+                labels::LabelPosition::BottomRight => (LabelAxis::FACE, Align2::RIGHT_BOTTOM, face_rect.right_bottom()),
+                //TODO: Add toggle for keys to render front text
+                labels::LabelPosition::FrontLeft => (LabelAxis::FRONT, Align2::LEFT_CENTER, front_rect.left_center()),
+                labels::LabelPosition::FrontCenter => (LabelAxis::FRONT, Align2::CENTER_CENTER, front_rect.center()),
+                labels::LabelPosition::FrontRight => (LabelAxis::FRONT, Align2::RIGHT_CENTER, face_rect.right_center()),
+            };
+            match label_axis {
+                LabelAxis::FACE => {
+                    let text = label.custom_text.clone().unwrap_or("N/A".to_string());
+                    if label.visible {
+                        painter.text(rect_position, text_alignment, text, FontId::monospace(text_size), stroke_color);
+                    }
+                },
+                LabelAxis::FRONT => {},
+            }
+            
         }
+        // if let Some(label) = .first(){
+        //    
+        // }
 
         if let Some(id) = selected_switch && *id == self.id {
             *selection_rect = Some(self.rect);
         }
         
     }
+}
+
+enum LabelAxis {
+    FACE,
+    FRONT,
 }
 
 impl KeyOutputMap {

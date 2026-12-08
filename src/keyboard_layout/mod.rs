@@ -8,7 +8,6 @@ use crate::firmware_collection::{FirmwareLayout, HIDKeycodeMap};
 use crate::geometry::Rect;
 use crate::key_output_collection::{KeyOutputLayout, KeyOutputMap};
 use crate::keys::{Key, KeyList};
-use crate::modifiers::ModifierList;
 use crate::physical_collection::PhysicalLayout;
 
 //Exports

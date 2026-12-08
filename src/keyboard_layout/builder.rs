@@ -23,7 +23,7 @@ impl KeyboardKeyBuilder {
     pub fn new() -> Self{
         let mut keyboard_builder = KeyboardKeyBuilder::default();
 
-        keyboard_builder.one_label_position = LabelPosition::MiddleLeft;
+        keyboard_builder.one_label_position = LabelPosition::MiddleCenter;
         keyboard_builder.two_labels_position = [LabelPosition::BottomLeft, LabelPosition::TopLeft];
 
         keyboard_builder.set_height(1.);
@@ -94,7 +94,7 @@ impl KeyboardKeyBuilder {
     pub fn quick_key_modifier(&mut self, label: impl Into<String>, modifier_index: ModifierIndex, keycode_id: u16) -> Key {
         let label = label.into();
         //Construct label and then modifier
-        let key_label = Label::default().with_text(label.clone()).with_position(LabelPosition::MiddleLeft);
+        let key_label = Label::default().with_text(label.clone()).with_position(self.one_label_position);
         let key_output = KeyOutputType::ModifierKey { modifier_index, labels: vec![key_label]}.to_key_output();
 
         //Register modifier

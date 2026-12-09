@@ -16,7 +16,6 @@ pub struct RegionMaker{
 impl RegionMaker {
     pub fn new(x_scale: f32, y_scale: f32) -> RegionMaker {
         RegionMaker { 
-
             region_corner_radius: REGION_CORNER_RADIUS_RATIO * y_scale, 
             region_padding: REGION_PADDING_RATIO * y_scale, 
             content_corner_radius: CONTENT_CORNER_RADIUS_RATIO * y_scale, 

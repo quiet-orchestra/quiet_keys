@@ -1,4 +1,4 @@
-use egui::{Align2, Color32, FontId, Rect, Scene, Stroke, Theme, Ui, Vec2};
+use egui::{Align2, Color32, FontId, Rect, Scene, Stroke, Ui, Vec2};
 use crate::{firmware_collection::FIRMWARE_LAYER_LIMIT, key_output_collection::*, keyboard_layout::*, keys::{Key, KeyList}, labels::Label as KeyLabel};
 
 pub struct KeyboardWidget{
@@ -13,7 +13,7 @@ const SELECTION_RADIUS: f32 = 5. * TEXT_SCALING_FACTOR;
 const SELECTION_WIDTH:f32 = 10. * TEXT_SCALING_FACTOR;
 
 impl KeyboardWidget {
-    pub fn render(ui: &mut Ui, keyboard_layout: &KeyboardLayout, selected_switch: &mut Option<u16>, scene_rect: &mut egui::Rect) {
+    pub fn render(ui: &mut Ui, keyboard_layout: &KeyboardLayout, firmware_layer: usize, selected_switch: &mut Option<u16>, scene_rect: &mut egui::Rect) {
         ui.label(format!("Keyboard Layout {}", keyboard_layout.metadata.lines().next().unwrap_or("undefined")));
 
         let mut render_rect = ui.max_rect();
@@ -37,7 +37,7 @@ impl KeyboardWidget {
             let keyboard_container = KeyboardContatiner::build_from_keylist(keylist, keyboard_rect, render_rect);
             let painter = ui.painter(); 
             painter.rect(render_rect, 0, Color32::TRANSPARENT, Stroke::new(2., Color32::BLUE), egui::StrokeKind::Outside);
-            keyboard_container.render(0, text_scale, selected_switch, ui);
+            keyboard_container.render(firmware_layer, text_scale, selected_switch, ui);
         });
     }
 }
@@ -65,11 +65,11 @@ impl KeyboardContatiner {
         Vec2 { x: horizontal_scale, y: vertical_scale }
     } 
 
-    fn render(&self, layer: usize, text_scale: f32,  selected_switch: &mut Option<u16>, ui: &mut Ui){
+    fn render(&self, firmware_layer: usize, text_scale: f32,  selected_switch: &mut Option<u16>, ui: &mut Ui){
 
         let mut selection_rect = None;
         for key_contatiner in &self.keys {
-            key_contatiner.render(layer, text_scale, selected_switch, &mut selection_rect, ui);
+            key_contatiner.render(firmware_layer, text_scale, selected_switch, &mut selection_rect, ui);
         }
         if let Some(rect) = selection_rect {
             ui.painter().rect(rect, SELECTION_RADIUS, Color32::TRANSPARENT, Stroke::new(SELECTION_WIDTH, Color32::BLUE), egui::StrokeKind::Outside);
@@ -96,9 +96,9 @@ impl KeyContatiner {
         let mut key_containter_list = Vec::new();
         for key in key_list {
             let mut labels = [const { Vec::new() };FIRMWARE_LAYER_LIMIT];
-            for layer_id in 0..FIRMWARE_LAYER_LIMIT {
-                if let Some((_, key_output_map)) = &key.hid_keycode_key_output_map_pairs[layer_id] {
-                    labels[layer_id] = key_output_map.get_position_labels();
+            for firmware_layer_id in 0..FIRMWARE_LAYER_LIMIT {
+                if let Some((_, key_output_map)) = &key.hid_keycode_key_output_map_pairs[firmware_layer_id] {
+                    labels[firmware_layer_id] = key_output_map.get_position_labels();
                 }
             }
             key_containter_list.push(
@@ -112,7 +112,7 @@ impl KeyContatiner {
         key_containter_list
     }
 
-    fn render(&self, layer_id: usize, text_scale: f32, selected_switch: &mut Option<u16>, selection_rect: &mut Option<Rect>, ui: &mut Ui){
+    fn render(&self, firmware_layer_id: usize, text_scale: f32, selected_switch: &mut Option<u16>, selection_rect: &mut Option<Rect>, ui: &mut Ui){
         let interaction = ui.interact(self.rect, ui.id().with(self.id), egui::Sense::click());
 
         if interaction.clicked() {
@@ -125,7 +125,7 @@ impl KeyContatiner {
         let front_rect = key_rect.scale_from_center(0.);
         let (key_color, stroke_color) = (ui.visuals().panel_fill, ui.visuals().text_color());
         painter.rect(key_rect, KEY_RADIUS, key_color, Stroke::new(KEY_STROKE_WIDTH, stroke_color), egui::StrokeKind::Inside);
-        for label in &self.labels[layer_id] {
+        for label in &self.labels[firmware_layer_id] {
             let (label_axis,text_alignment, rect_position) = match label.position {
                 labels::LabelPosition::TopLeft => (LabelAxis::FACE, Align2::LEFT_TOP, face_rect.left_top()),
                 labels::LabelPosition::TopCenter => (LabelAxis::FACE, Align2::CENTER_TOP, face_rect.center_top()),
@@ -152,9 +152,6 @@ impl KeyContatiner {
             }
             
         }
-        // if let Some(label) = .first(){
-        //    
-        // }
 
         if let Some(id) = selected_switch && *id == self.id {
             *selection_rect = Some(self.rect);
@@ -189,8 +186,8 @@ impl KeyOutputType {
         match self {
             KeyOutputType::TextOutputKey(text_outputs) => {
                 text_outputs.iter().map(|text_output|{
-                    let text = text_output.output_text.to_owned();
-                    text_output.label.clone().with_text(text)
+                    let text_label = text_output.label.custom_text.as_ref().unwrap_or(&text_output.output_text);
+                    text_output.label.clone().with_text(text_label)
                 }).collect()
             },
             KeyOutputType::ModifierKey { modifier_index: _, labels } => {

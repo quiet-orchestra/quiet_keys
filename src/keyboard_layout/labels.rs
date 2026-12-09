@@ -20,8 +20,8 @@ fn is_true(boolean: &bool) -> bool {
 }
 
 impl Label {
-    pub fn with_text(self, label: String) -> Self {
-        Label { custom_text: Some(label), ..self }
+    pub fn with_text(self, label_text: impl Into<String>) -> Self {
+        Label { custom_text: Some(label_text.into()), ..self }
     }
     pub fn with_position(self, position: LabelPosition) -> Self {
         Label { position, ..self }
@@ -55,7 +55,7 @@ fn is_default_font_size(size: &f32) -> bool {
     \|F̲L̲|F̲C̲|F̲R̲|
 
 */
-#[derive(Copy, Clone, Debug, Serialize, Deserialize)]
+#[derive(Copy, Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub enum LabelPosition {
     TopLeft = 0,
     TopCenter = 1,
@@ -78,6 +78,25 @@ impl Default for LabelPosition {
     fn default() -> Self {
         Self::MiddleCenter
     }
+}
+
+impl ToString for LabelPosition {
+    fn to_string(&self) -> String {
+        match self {
+            LabelPosition::TopLeft => "Top Left",
+            LabelPosition::TopCenter => "Top Center",
+            LabelPosition::TopRight => "Top Right",
+            LabelPosition::MiddleLeft => "Middle Left",
+            LabelPosition::MiddleCenter => "Middle Center",
+            LabelPosition::MiddleRight => "Middle Right",
+            LabelPosition::BottomLeft => "Bottom Left",
+            LabelPosition::BottomCenter => "Bottom Center",
+            LabelPosition::BottomRight => "Bottom Right",
+            LabelPosition::FrontLeft => "Front Left",
+            LabelPosition::FrontCenter => "Front Center",
+            LabelPosition::FrontRight => "Front Right",
+        }.to_string()
+    } 
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

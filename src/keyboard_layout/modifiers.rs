@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::fmt::format;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde::ser::SerializeMap;
 use serde::de::Error;
@@ -23,7 +24,7 @@ impl ModifierMask {
         return Self(0b0000_0011);
     }
 
-    pub fn get_indices_from_mask(&self) -> Vec<ModifierIndex>{
+    pub fn get_indices(&self) -> Vec<ModifierIndex>{
         let mut index_vec = Vec::new();
         for index in 0..MODIFIER_COUNT {
             if self.0 >> index & 1 == 1 {
@@ -31,6 +32,27 @@ impl ModifierMask {
             }
         }
         return index_vec;
+    }
+
+    pub fn to_text(&self, modifier_list: &ModifierList) -> String{
+        let mut modifier_string = "".to_string();
+        for index in  self.get_indices(){
+            if let Some(modifier) = modifier_list.get_modifier(index){
+                if modifier_string != "" {
+                    modifier_string.push_str(" + ");
+                }
+                modifier_string.push_str(&modifier);
+            }
+            else {
+                return format!("Modifier {} not found!", index.0);
+            }
+        }
+        if modifier_string == "" {
+            return "Base".to_string();
+        }
+        else {
+            modifier_string
+        }
     }
 
 }
@@ -54,6 +76,10 @@ impl ModifierIndex {
     }
     pub const fn alt_gr() -> Self{
         return Self(1);
+    }
+
+    pub fn text_from_list(&self, modifier_list: &ModifierList) -> String {
+        modifier_list.get_modifier(*self).unwrap_or("Modifier not found.".to_string())
     }
 }
 
@@ -84,13 +110,13 @@ impl ModifierList {
         return ModifierMask(mask);
     }
 
-    fn get_modifier(&self, index: ModifierIndex) -> Option<String> {
+    pub fn get_modifier(&self, index: ModifierIndex) -> Option<String> {
         return self.modifier_list[index.0].clone();
     }
 
     pub fn get_modifiers_and_indices(&self) -> Vec<(String, ModifierIndex)> {
         let mask = self.get_mask();
-        let indices_vec: Vec<ModifierIndex> = mask.get_indices_from_mask();
+        let indices_vec: Vec<ModifierIndex> = mask.get_indices();
         indices_vec.iter().map(|index| {
             let modifier = self.get_modifier(*index).expect("Modifier should be guranteed from mask.");//Is verified to be there.
             (modifier,*index)

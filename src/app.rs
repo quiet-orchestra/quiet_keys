@@ -1,6 +1,6 @@
 use egui::{CentralPanel, Color32, Vec2, Visuals};
 
-use crate::{KeyboardLayout, PANEL_SPACING, RegionColor, RegionMaker, key_editor, keyboard_widget::KeyboardWidget, premade_layouts::ansi104, search::SearchWidget};
+use crate::{KeyboardLayout, PANEL_SPACING, RegionColor, RegionMaker, key_editor::{self, KeyEditor}, keyboard_widget::KeyboardWidget, premade_layouts::ansi104, search::SearchWidget};
 
 /// We derive Deserialize/Serialize so we can persist app state on shutdown.
 #[derive(serde::Deserialize, serde::Serialize)]
@@ -13,6 +13,7 @@ pub struct QuietKeysApp {
     switch_selected: Option<u16>,
     search_entry: String,
     keyboard_scene_rect: egui::Rect,
+    firmware_layer: usize,
 
 }
 
@@ -24,6 +25,7 @@ impl Default for QuietKeysApp {
             keyboard_layout: ansi104::build_keyboard(),
             switch_selected: None,
             keyboard_scene_rect: egui::Rect::ZERO,
+            firmware_layer: 0,
         }
     }
 }
@@ -117,7 +119,7 @@ impl eframe::App for QuietKeysApp {
             });
         });
         
-
+        // Key Editor and Search
         egui::Panel::bottom("settings panel")
         .frame(region_frame)
         .show_separator_line(false)
@@ -128,7 +130,7 @@ impl eframe::App for QuietKeysApp {
                     ui.set_max_size(max_size);
                     ui.set_min_size(min_size);
                     ui.vertical(|ui|{
-                       key_editor::render(&mut self.switch_selected, &mut self.keyboard_layout, ui);
+                       KeyEditor::default().render(&mut self.keyboard_layout, self.firmware_layer, &mut self.switch_selected, ui);
                     });
                 });
             };
@@ -172,7 +174,7 @@ impl eframe::App for QuietKeysApp {
         .show(ui, |ui| {
             region_maker.render(RegionColor::BubbleGum, ui, |ui| {
                 egui::ScrollArea::both().show(ui, |ui| {
-                    KeyboardWidget::render( ui, &self.keyboard_layout,&mut self.switch_selected,  &mut self.keyboard_scene_rect);
+                    KeyboardWidget::render( ui, &self.keyboard_layout, self.firmware_layer, &mut self.switch_selected,  &mut self.keyboard_scene_rect);
                     ui.take_available_space();
                 });
            });     

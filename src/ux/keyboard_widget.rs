@@ -28,7 +28,7 @@ impl KeyboardWidget {
         render_rect.max.x += render_rect_width_offset;
         let render_rect = render_rect.scale_from_center(TEXT_SCALING_FACTOR);
 
-        if scene_rect.area() == 0.0{
+        if scene_rect.area() == 0.0 {
             *scene_rect = render_rect.clone().scale_from_center2(Vec2 { x: 1.1, y: 1.1 });
         }
         Scene::new()

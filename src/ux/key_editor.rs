@@ -36,12 +36,12 @@ impl KeyEditor {
         //Move to combobox and add key out type option
         // ui.horizontal(|ui|{
         //     let single_button = ui.button("Single");
-        //     if single_button.clicked() && let KeyOutput::Locktype(lock_output) = key_output {
+        //     if single_button.clicked() && let KeyOutput::Locking(lock_output) = key_output {
         //         *key_output = KeyOutput::Single(lock_output[0].clone());
         //     }
-        //     let locktype_button = ui.button("Locktype");
+        //     let locktype_button = ui.button("Locking");
         //     if locktype_button.clicked() && let KeyOutput::Single(single_output) = key_output {
-        //         *key_output = KeyOutput::Locktype([
+        //         *key_output = KeyOutput::Locking([
         //             single_output.clone(),
         //             KeyOutputType::ActionKey(Label::default().with_text("N/A")),
         //         ]);
@@ -99,7 +99,7 @@ impl KeyEditor {
             ui.add(egui::TextEdit::singleline(&mut text_output.output_text)
             .desired_width(0.0)
             .clip_text(false)
-            .background_color(Color32::from_black_alpha(225)))
+            .background_color(TEXT_BOX_COLOR))
             .labelled_by(output_text_textbox_label.id);
             self.render_label_editor(&mut text_output.label, ui);
         });
@@ -114,7 +114,7 @@ impl KeyEditor {
                 ui.add(egui::TextEdit::singleline(custom_text)
                 .desired_width(0.0)
                 .clip_text(false)
-                .background_color(Color32::from_black_alpha(225)));
+                .background_color(TEXT_BOX_COLOR));
             }
             else {
                 label.custom_text = None;
@@ -172,3 +172,5 @@ impl KeyEditor {
         });
     }
 }
+
+const TEXT_BOX_COLOR: Color32 = Color32::from_black_alpha(20);

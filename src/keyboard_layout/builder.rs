@@ -135,7 +135,7 @@ impl KeyboardKeyBuilder {
         let numpad_text_output = KeyOutputType::TextOutputKey(vec![TextOutput{ output_text, modifier_mask: ModifierMask::base(), label: numpad_label}]);
         let numpad_action = KeyOutputType::ActionKey(action_label);
         
-        let key_output = KeyOutput::Locktype([numpad_text_output, numpad_action]);
+        let key_output = KeyOutput::Locking([numpad_text_output, numpad_action]);
 
         self.quick_key(key_output, keycode_id)
     }

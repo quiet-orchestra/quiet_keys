@@ -172,7 +172,7 @@ impl KeyOutputMap {
             KeyOutput::Single(key_output_type) => {
                 key_output_type.get_position_labels()
             },
-            KeyOutput::Locktype(key_output_types) => {
+            KeyOutput::Locking(key_output_types) => {
                 let mut labels = key_output_types[0].get_position_labels();
                 labels.append(&mut key_output_types[1].get_position_labels());
                 labels

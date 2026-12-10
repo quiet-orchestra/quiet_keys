@@ -20,7 +20,7 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     eframe::run_native(
-        "eframe template",
+        "Quiet Keys",
         native_options,
         Box::new(|cc| Ok(Box::new(quiet_keys::QuietKeysApp::new(cc)))),
     )

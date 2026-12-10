@@ -1,6 +1,6 @@
-use egui::{Color32, accesskit::ScrollHint::TopLeft};
+use egui::{Align2, Color32, WidgetText, accesskit::ScrollHint::TopLeft};
 
-use crate::{KeyboardLayout, key_output_collection::{KeyOutput, KeyOutputType, TextOutput}, labels::{Label, LabelPosition}, modifiers::ModifierList};
+use crate::{KeyboardLayout, key_output_collection::{KeyOutput, KeyOutputType, TextOutput}, labels::{Label, LabelPosition}, modifiers::{ModifierIndex, ModifierList, ModifierMask}};
 
 #[derive(Debug, Default)]
 pub struct KeyEditor {
@@ -28,6 +28,8 @@ impl KeyEditor {
                 }
             }
         });
+        ui.take_available_height();
+        ui.separator();
     }
     
     fn render_lock_option(&mut self, key_output: &mut KeyOutput, modifier_list: &ModifierList, ui: &mut egui::Ui){
@@ -49,7 +51,7 @@ impl KeyEditor {
         KeyOutput::Single(key_output_type) => {
             self.render_key_output_type(key_output_type, modifier_list, ui);
         },
-        KeyOutput::Locktype(key_output_types) => {
+        KeyOutput::Locking(key_output_types) => {
             self.render_key_output_type(&mut key_output_types[0], modifier_list, ui);
             self.render_key_output_type(&mut key_output_types[1], modifier_list, ui);
         },
@@ -57,11 +59,10 @@ impl KeyEditor {
     }
 
     fn render_key_output_type(&mut self, key_output_type: &mut KeyOutputType, modifier_list: &ModifierList, ui: &mut egui::Ui) {
-        //Possibly put type options here
+        self.render_key_output_type_heading_selector(key_output_type, ui);
         match key_output_type {
             //Need to convert to table
             KeyOutputType::TextOutputKey(text_outputs) => {
-                ui.heading("Text Output Key");
                 ui.separator();
                 ui.horizontal(|ui|{
                     ui.label("Modifier ");
@@ -74,7 +75,6 @@ impl KeyEditor {
                 }
             },
             KeyOutputType::ModifierKey { modifier_index, labels } => {
-                ui.heading("Modifier Key");
                 ui.separator();
                 ui.horizontal(|ui|{
                     ui.label(modifier_index.text_from_list(modifier_list));
@@ -84,7 +84,6 @@ impl KeyEditor {
                 }
             },
             KeyOutputType::ActionKey(label) => {
-                ui.heading("Action Key");
                 ui.separator();
                 self.render_label_editor(label, ui);
             },
@@ -121,7 +120,8 @@ impl KeyEditor {
                 label.custom_text = None;
             }
             ui.label("Position:");
-            egui::containers::ComboBox::from_label(label.position.to_string())
+            egui::containers::ComboBox::from_id_salt(label.position.to_string())
+            .selected_text(label.position.to_string())
             .show_ui(ui, |ui|{
                 ui.selectable_value(&mut label.position, LabelPosition::TopLeft, LabelPosition::TopLeft.to_string());
                 ui.selectable_value(&mut label.position, LabelPosition::TopCenter, LabelPosition::TopCenter.to_string());
@@ -139,11 +139,36 @@ impl KeyEditor {
 
             });
             ui.checkbox(&mut label.visible, "Visible");//Need to move to button with image when I get an image drawn.
-            ui.checkbox(&mut self.label_advance_setting_visible, "Advanced");
+            // ui.checkbox(&mut self.label_advance_setting_visible, "Advanced");//Move to another location
             if self.label_advance_setting_visible {
                 //font and font size
                 //Need to figure out how to deal with point size and key size scaling
             }
+        });
+    }
+
+    fn render_key_output_type_heading_selector(&self, key_output_type: &mut KeyOutputType, ui: &mut egui::Ui) {
+        let current_header = key_output_type.to_string();
+        let current_label = key_output_type.get_first_label();
+        egui::ComboBox::from_id_salt(&current_header)
+        .selected_text(WidgetText::Text(current_header.clone()).heading())
+        .show_ui(ui, |ui|{
+            let text_output_button = ui.selectable_label(current_header == KeyOutputType::text_output_header_string(), KeyOutputType::text_output_header_string());
+            let modifier_button = ui.selectable_label(current_header == KeyOutputType::modifier_header_string(), KeyOutputType::modifier_header_string());
+            let action_button = ui.selectable_label(current_header == KeyOutputType::action_header_string(), KeyOutputType::action_header_string());
+
+            if text_output_button.clicked() 
+            && current_header != KeyOutputType::text_output_header_string(){
+                *key_output_type = KeyOutputType::TextOutputKey(vec![TextOutput {output_text:"A".to_owned(), modifier_mask: ModifierMask::base(), label: current_label }] );
+            }
+            else if modifier_button.clicked() 
+            && current_header != KeyOutputType::modifier_header_string(){
+                *key_output_type = KeyOutputType::ModifierKey{ modifier_index: ModifierIndex::shift(), labels: vec![current_label] };
+            }
+            else if action_button.clicked() 
+            && current_header != KeyOutputType::action_header_string(){
+                *key_output_type = KeyOutputType::ActionKey(current_label);
+            };
         });
     }
 }

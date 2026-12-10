@@ -48,12 +48,54 @@ impl KeyOutputType {
     pub fn to_key_output(self) -> KeyOutput {
         KeyOutput::Single(self)
     }
+    pub fn text_output_header_string() -> String {
+        String::from("Text Output Key")
+    }
+    pub fn modifier_header_string() -> String {
+        String::from("Modifier Key")
+    }
+    pub fn action_header_string() -> String {
+        String::from("Action Key")
+    }
+
+    pub fn get_first_label(&self) -> Label {
+        let default_label = Label::default().with_text("A");
+        match self {
+            KeyOutputType::TextOutputKey(text_outputs) => 
+            text_outputs
+            .first()
+            .unwrap_or(&TextOutput { output_text: "A".to_string(), modifier_mask: ModifierMask::base(), label: default_label })
+            .label.clone(),
+            KeyOutputType::ModifierKey { labels, .. } => labels.first().unwrap_or(&default_label).clone()
+            ,
+            KeyOutputType::ActionKey(label) => label.clone(),
+        }
+    }
+}
+
+impl ToString for KeyOutputType {
+    fn to_string(&self) -> String {
+        match self {
+            KeyOutputType::TextOutputKey(_) => Self::text_output_header_string(),
+            KeyOutputType::ModifierKey { .. } => Self::modifier_header_string(),
+            KeyOutputType::ActionKey(_) => Self::action_header_string(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum KeyOutput {
     Single(KeyOutputType),
-    Locktype([KeyOutputType; 2]),
+    Locking([KeyOutputType; 2]),
+}
+
+impl ToString for KeyOutput {
+    fn to_string(&self) -> String {
+        match  self {
+            KeyOutput::Single(_) => String::from("Single"),
+            KeyOutput::Locking(_) => String::from("Locking"),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

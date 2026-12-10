@@ -1,6 +1,5 @@
-use egui::{CentralPanel, Color32, Vec2, Visuals};
-
-use crate::{KeyboardLayout, PANEL_SPACING, RegionColor, RegionMaker, key_editor::{self, KeyEditor}, keyboard_widget::KeyboardWidget, premade_layouts::ansi104, search::SearchWidget};
+use egui::{CentralPanel, Vec2};
+use crate::{KeyboardLayout, RegionColor, RegionMaker, key_editor::KeyEditor, keyboard_widget::KeyboardWidget, premade_layouts::ansi104, search::SearchWidget};
 
 /// We derive Deserialize/Serialize so we can persist app state on shutdown.
 #[derive(serde::Deserialize, serde::Serialize)]

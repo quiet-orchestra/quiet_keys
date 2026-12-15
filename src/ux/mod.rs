@@ -1,4 +1,4 @@
-use egui::Color32;
+use egui::{Color32, Rect};
 
 pub mod top_ribbon;
 pub mod keyboard_widget;
@@ -10,17 +10,19 @@ pub struct RegionMaker{
     region_padding: f32,
     content_corner_radius: f32,
     content_padding: f32,
-    region_spacing: f32
+    region_spacing: f32,
+    // content_rect: Rect,
 }
 
 impl RegionMaker {
-    pub fn new(x_scale: f32, y_scale: f32) -> RegionMaker {
+    pub fn new(x_scale: f32, y_scale: f32/* , content_rect: Rect*/) -> RegionMaker {
         RegionMaker { 
             region_corner_radius: REGION_CORNER_RADIUS_RATIO * y_scale, 
             region_padding: REGION_PADDING_RATIO * y_scale, 
             content_corner_radius: CONTENT_CORNER_RADIUS_RATIO * y_scale, 
             content_padding: CONTENT_PADDING_RATIO * y_scale,
             region_spacing: PANEL_SPACING * x_scale,
+            // content_rect,
         }
     }
     pub fn padding_width(&self) -> f32 {
@@ -48,6 +50,7 @@ impl RegionMaker {
             .inner_margin(self.content_padding)
             .shadow(DROP_SHADOW)
             .show(ui, |ui| {
+                
                 content(ui);
             });
         });

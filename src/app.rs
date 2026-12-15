@@ -95,11 +95,22 @@ impl eframe::App for QuietKeysApp {
                     //     ui.send_viewport_cmd(egui::ViewportCommand::Close);
                     // }
                 });
-                ui.menu_button("Edit", |ui| {
+                ui.menu_button("Physical Layout", |ui| {
                     // if ui.button("Quit").clicked() {
                     //     ui.send_viewport_cmd(egui::ViewportCommand::Close);
                     // }
                 });
+                ui.menu_button("Firmware Layout", |ui| {
+                    // if ui.button("Quit").clicked() {
+                    //     ui.send_viewport_cmd(egui::ViewportCommand::Close);
+                    // }
+                });
+                ui.menu_button("Output Layout", |ui| {
+                    // if ui.button("Quit").clicked() {
+                    //     ui.send_viewport_cmd(egui::ViewportCommand::Close);
+                    // }
+                });
+
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::RIGHT), |ui| {
                     egui::widgets::global_theme_preference_buttons(ui);
                 });
@@ -126,7 +137,7 @@ impl eframe::App for QuietKeysApp {
         .show(ui, |ui| {
             let mut key_editor = |ui: &mut egui::Ui, max_size: Vec2, min_size: Vec2|{
                 region_maker.render(RegionColor::Beige, ui,|ui|{
-                    ui.set_max_size(max_size);
+                    ui.set_max_size(max_size);//Needs moved into region maker
                     ui.set_min_size(min_size);
                     ui.vertical(|ui|{
                        KeyEditor::default().render(&mut self.keyboard_layout, self.firmware_layer, &mut self.switch_selected, ui);

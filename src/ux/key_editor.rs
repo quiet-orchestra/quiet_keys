@@ -34,19 +34,27 @@ impl KeyEditor {
     
     fn render_lock_option(&mut self, key_output: &mut KeyOutput, modifier_list: &ModifierList, ui: &mut egui::Ui){
         //Move to combobox and add key out type option
-        // ui.horizontal(|ui|{
-        //     let single_button = ui.button("Single");
-        //     if single_button.clicked() && let KeyOutput::Locking(lock_output) = key_output {
-        //         *key_output = KeyOutput::Single(lock_output[0].clone());
-        //     }
-        //     let locktype_button = ui.button("Locking");
-        //     if locktype_button.clicked() && let KeyOutput::Single(single_output) = key_output {
-        //         *key_output = KeyOutput::Locking([
-        //             single_output.clone(),
-        //             KeyOutputType::ActionKey(Label::default().with_text("N/A")),
-        //         ]);
-        //     }
-        // });
+        ui.horizontal(|ui|{
+            let mut single_button = ui.button("Single");
+            let mut locktype_button = ui.button("Locking");
+            match key_output {
+                KeyOutput::Single(_) => {
+                    single_button = single_button.highlight();
+                },
+                KeyOutput::Locking(_) => {
+                    locktype_button = locktype_button.highlight();
+                },
+            }
+            if single_button.clicked() && let KeyOutput::Locking(lock_output) = key_output {
+                *key_output = KeyOutput::Single(lock_output[0].clone());
+            }
+            if locktype_button.clicked() && let KeyOutput::Single(single_output) = key_output {
+                *key_output = KeyOutput::Locking([
+                    single_output.clone(),
+                    KeyOutputType::ActionKey(Label::default().with_text("N/A")),
+                ]);
+            }
+        });
         match key_output {
         KeyOutput::Single(key_output_type) => {
             self.render_key_output_type(key_output_type, modifier_list, ui);

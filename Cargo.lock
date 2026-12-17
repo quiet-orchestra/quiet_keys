@@ -2665,7 +2665,7 @@ dependencies = [
 
 [[package]]
 name = "quiet_keys"
-version = "26.11.1"
+version = "26.12.16"
 dependencies = [
  "eframe",
  "egui",

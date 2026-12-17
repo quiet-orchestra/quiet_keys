@@ -95,7 +95,7 @@ impl KeyboardKeyBuilder {
         let label = label.into();
         //Construct label and then modifier
         let key_label = Label::default().with_text(label.clone()).with_position(self.one_label_position);
-        let key_output = KeyOutputType::ModifierKey { modifier_index, labels: vec![key_label]}.to_key_output();
+        let key_output = KeyOutputType::ModifierKey { modifier_index, label: key_label, composed_modifiers: Vec::new()}.to_key_output();
 
         //Register modifier
         self.modifier_list.register_modifier_with_index(label, modifier_index);

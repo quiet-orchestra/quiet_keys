@@ -39,7 +39,8 @@ pub enum KeyOutputType {
     TextOutputKey(Vec<TextOutput>),
     ModifierKey {
         modifier_index: ModifierIndex,
-        labels: Vec<Label>,
+        label: Label,
+        composed_modifiers: Vec<(ModifierMask, Label)>,
     },
     ActionKey(Label),
 }
@@ -66,7 +67,7 @@ impl KeyOutputType {
             .first()
             .unwrap_or(&TextOutput { output_text: "A".to_string(), modifier_mask: ModifierMask::base(), label: default_label })
             .label.clone(),
-            KeyOutputType::ModifierKey { labels, .. } => labels.first().unwrap_or(&default_label).clone()
+            KeyOutputType::ModifierKey { label, .. } => label.clone()
             ,
             KeyOutputType::ActionKey(label) => label.clone(),
         }

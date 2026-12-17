@@ -74,12 +74,13 @@ impl KeyEditor {
                     self.render_text_output(text_output, modifier_list, ui);
                 }
             },
-            KeyOutputType::ModifierKey { modifier_index, labels } => {
+            KeyOutputType::ModifierKey { modifier_index, label, composed_modifiers } => {
                 ui.separator();
                 ui.horizontal(|ui|{
                     ui.label(modifier_index.text_from_list(modifier_list));
                 });
-                for label in labels {
+                self.render_label_editor(label, ui);
+                for (_,label) in composed_modifiers  {
                     self.render_label_editor(label, ui);
                 }
             },
@@ -163,7 +164,7 @@ impl KeyEditor {
             }
             else if modifier_button.clicked() 
             && current_header != KeyOutputType::modifier_header_string(){
-                *key_output_type = KeyOutputType::ModifierKey{ modifier_index: ModifierIndex::shift(), labels: vec![current_label] };
+                *key_output_type = KeyOutputType::ModifierKey{ modifier_index: ModifierIndex::shift(), label: current_label, composed_modifiers: Vec::new() };
             }
             else if action_button.clicked() 
             && current_header != KeyOutputType::action_header_string(){

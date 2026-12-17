@@ -1,5 +1,5 @@
-use egui::{Align2, Color32, FontId, Rect, Scene, Stroke, Ui, Vec2};
-use crate::{firmware_collection::FIRMWARE_LAYER_LIMIT, key_output_collection::*, keyboard_layout::*, keys::{Key, KeyList}, labels::Label as KeyLabel};
+use egui::{Align2, Color32, FontId, IntoAtoms, Rect, Scene, Stroke, Ui, Vec2};
+use crate::{firmware_collection::FIRMWARE_LAYER_LIMIT, key_output_collection::*, keyboard_layout::*, keys::{Key, KeyList}, labels::Label as KeyLabel, modifiers::ModifierMask};
 
 pub struct KeyboardWidget{
     
@@ -190,10 +190,11 @@ impl KeyOutputType {
                     text_output.label.clone().with_text(text_label)
                 }).collect()
             },
-            KeyOutputType::ModifierKey { modifier_index: _, labels } => {
-                labels.iter().map(|modifier_label|{
-                    modifier_label.clone()
-                }).collect()
+            KeyOutputType::ModifierKey { modifier_index: _, label, composed_modifiers} => {
+                let mut label_list_first = vec![label.clone()];
+                let (_, mut label_list): (Vec<ModifierMask>,Vec<KeyLabel>) = composed_modifiers.iter().cloned().unzip();
+                label_list_first.append(& mut label_list);
+                label_list_first
             },
             KeyOutputType::ActionKey(label) => vec![label.clone()],
         }

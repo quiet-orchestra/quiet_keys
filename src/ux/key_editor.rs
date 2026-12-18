@@ -73,6 +73,8 @@ impl KeyEditor {
                 ui.checkbox(caps_sensitive, "Capslock Sensitive");
                 ui.separator();
                 ui.horizontal(|ui|{
+                    ui.label("      ");
+                    ui.separator();
                     ui.label("Modifier ");
                     ui.separator();
                     ui.label("Text Output");
@@ -81,7 +83,7 @@ impl KeyEditor {
                 let mut remove_text_output = None;
                 for (index, text_output) in text_output_list.iter_mut().enumerate() {  
                     let mut removed = false;                
-                    self.render_text_output(text_output, modifier_list, &mut removed, ui);
+                    self.render_text_output(text_output, modifier_list, index, &mut removed, ui);
                     if removed {
                         remove_text_output = Some(index);
                     }
@@ -91,7 +93,7 @@ impl KeyEditor {
                     text_output_list.remove(index);
                 }
                 if text_output_list.len() < 12 {
-                    let add_button = ui.button("Add");
+                    let add_button = ui.button("+");
                     if add_button.clicked() {
                         text_output_list.push(TextOutput::default());
                     }
@@ -103,13 +105,14 @@ impl KeyEditor {
                 ui.horizontal(|ui|{
                     ui.label(modifier_index.text_from_list(modifier_list));
                 });
-                self.render_label_editor(label, ui);
+                self.render_label_editor(label, 0, ui);
                 ui.separator();
                 let mut index_of_removed = None;
                 for (index,(_,label)) in composed_modifiers.iter_mut().enumerate()  {
                     ui.horizontal(|ui|{
-                        let remove_button = ui.button("Remove");
-                        self.render_label_editor(label, ui);
+                        let remove_button = ui.button("-");
+                        ui.separator();
+                        self.render_label_editor(label, index,  ui);
                         if remove_button.clicked() {
                             index_of_removed = Some(index);
                         }
@@ -120,8 +123,9 @@ impl KeyEditor {
                 if let Some(index) = index_of_removed {
                     composed_modifiers.remove(index);
                 }
+                //Need to make a struct that removes label positions for the defaults as they are taken
                 if composed_modifiers.len() < (12 - 1){
-                    let add_button = ui.button("Add Composed Modifier");
+                    let add_button = ui.button("+");
                     if add_button.clicked() {
                         composed_modifiers.push((ModifierMask::base(),Label::default()));
                     }
@@ -130,35 +134,33 @@ impl KeyEditor {
             },
             KeyOutputType::ActionKey(label) => {
                 ui.separator();
-                self.render_label_editor(label, ui);
+                self.render_label_editor(label, 0, ui);
             },
         }
         ui.separator();
     }
 
-    fn render_text_output(&mut self, text_output: &mut TextOutput, modifier_list: &ModifierList, removed: &mut bool, ui: &mut egui::Ui){
+    fn render_text_output(&mut self, text_output: &mut TextOutput, modifier_list: &ModifierList, index: usize, removed: &mut bool, ui: &mut egui::Ui){
         
         ui.horizontal(|ui|{
-            let remove_button = ui.button("Remove");
+            let remove_button = ui.button("-");
+            ui.separator();
             ui.label(text_output.modifier_mask.to_text(modifier_list));
             ui.separator();
-            let output_text_textbox_label = ui.label("Output Text: ");
+            // let output_text_textbox_label = ui.label(format!("Output Text {}: ", index));
             ui.add(egui::TextEdit::singleline(&mut text_output.output_text)
             .desired_width(0.0)
             .clip_text(false)
-            .background_color(TEXT_BOX_COLOR))
-            .labelled_by(output_text_textbox_label.id);
-            self.render_label_editor(&mut text_output.label, ui);
+            .background_color(TEXT_BOX_COLOR));
+            // .labelled_by(output_text_textbox_label.id);
+            self.render_label_editor(&mut text_output.label, index, ui);
             if remove_button.clicked() {
                 *removed = true;
             }
         });
-                                
-                        
-                        
     }
 
-    fn render_label_editor(&mut self, label: &mut Label, ui: &mut egui::Ui){
+    fn render_label_editor(&mut self, label: &mut Label, index: usize, ui: &mut egui::Ui){
         ui.horizontal(|ui|{
             let mut custom_text_active= label.custom_text.is_some();
             ui.checkbox(&mut custom_text_active, "Label");
@@ -173,7 +175,7 @@ impl KeyEditor {
                 label.custom_text = None;
             }
             ui.label("Position:");
-            egui::containers::ComboBox::from_id_salt(label.position.to_string())
+            egui::containers::ComboBox::from_id_salt(format!("{}{}",label.position.to_string(), index))
             .selected_text(label.position.to_string())
             .show_ui(ui, |ui|{
                 ui.selectable_value(&mut label.position, LabelPosition::TopLeft, LabelPosition::TopLeft.to_string());

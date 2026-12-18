@@ -118,7 +118,7 @@ pub fn build_keyboard() -> KeyboardLayout {
     let key_super_left = builder.quick_key_action("Super", 0xE3);
     let key_alt_left = builder.quick_key_action("Alt", 0xE2);
     builder.set_width(6.25);
-    let key_space = builder.quick_key_action("", 0x2C);
+    let key_space = builder.quick_key_single("", 0x2C);
     builder.set_width(1.25);
     let key_alt_right = builder.quick_key_action("Alt", 0xE6);
     let key_super_right = builder.quick_key_action("Super", 0xE7);

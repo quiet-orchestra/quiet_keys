@@ -36,7 +36,10 @@ pub struct KeyOutputMap {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum KeyOutputType {
-    TextOutputKey(Vec<TextOutput>),
+    TextOutputKey{
+        text_output_list: Vec<TextOutput>,
+        caps_sensitive: bool,
+    },
     ModifierKey {
         modifier_index: ModifierIndex,
         label: Label,
@@ -62,8 +65,8 @@ impl KeyOutputType {
     pub fn get_first_label(&self) -> Label {
         let default_label = Label::default().with_text("A");
         match self {
-            KeyOutputType::TextOutputKey(text_outputs) => 
-            text_outputs
+            KeyOutputType::TextOutputKey{text_output_list, ..} => 
+            text_output_list
             .first()
             .unwrap_or(&TextOutput { output_text: "A".to_string(), modifier_mask: ModifierMask::base(), label: default_label })
             .label.clone(),
@@ -77,8 +80,8 @@ impl KeyOutputType {
 impl ToString for KeyOutputType {
     fn to_string(&self) -> String {
         match self {
-            KeyOutputType::TextOutputKey(_) => Self::text_output_header_string(),
-            KeyOutputType::ModifierKey { .. } => Self::modifier_header_string(),
+            KeyOutputType::TextOutputKey{..} => Self::text_output_header_string(),
+            KeyOutputType::ModifierKey{..} => Self::modifier_header_string(),
             KeyOutputType::ActionKey(_) => Self::action_header_string(),
         }
     }

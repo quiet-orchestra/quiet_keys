@@ -70,7 +70,8 @@ impl KeyEditor {
         self.render_key_output_type_heading_selector(key_output_type, ui);
         match key_output_type {
             //Need to convert to table
-            KeyOutputType::TextOutputKey(text_outputs) => {
+            KeyOutputType::TextOutputKey{text_output_list, caps_sensitive} => {
+                ui.checkbox(caps_sensitive, "Capslock Sensitive");
                 ui.separator();
                 ui.horizontal(|ui|{
                     ui.label("Modifier ");
@@ -78,7 +79,7 @@ impl KeyEditor {
                     ui.label("Text Output");
                     ui.separator();
                 });
-                for text_output in text_outputs {                  
+                for text_output in text_output_list {                  
                     self.render_text_output(text_output, modifier_list, ui);
                 }
             },
@@ -88,9 +89,29 @@ impl KeyEditor {
                     ui.label(modifier_index.text_from_list(modifier_list));
                 });
                 self.render_label_editor(label, ui);
-                for (_,label) in composed_modifiers  {
-                    self.render_label_editor(label, ui);
+                ui.separator();
+                let mut index_of_removed = None;
+                for (index,(_,label)) in composed_modifiers.iter_mut().enumerate()  {
+                    ui.horizontal(|ui|{
+                        let remove_button = ui.button("Remove");
+                        self.render_label_editor(label, ui);
+                        if remove_button.clicked() {
+                            index_of_removed = Some(index);
+                        }
+                    });
+                    
+                    ui.separator();
                 }
+                if let Some(index) = index_of_removed {
+                    composed_modifiers.remove(index);
+                }
+                if composed_modifiers.len() <= (12 - 1){
+                    let add_button = ui.button("Add Composed Modifier");
+                    if add_button.clicked() {
+                        composed_modifiers.append(&mut vec![(ModifierMask::base(),Label::default())]);
+                    }
+                }
+
             },
             KeyOutputType::ActionKey(label) => {
                 ui.separator();
@@ -168,7 +189,10 @@ impl KeyEditor {
 
             if text_output_button.clicked() 
             && current_header != KeyOutputType::text_output_header_string(){
-                *key_output_type = KeyOutputType::TextOutputKey(vec![TextOutput {output_text:"A".to_owned(), modifier_mask: ModifierMask::base(), label: current_label }] );
+                *key_output_type = KeyOutputType::TextOutputKey{
+                    text_output_list: vec![TextOutput {output_text:"A".to_owned(), modifier_mask: ModifierMask::base(), label: current_label }],
+                    caps_sensitive: false,
+                };
             }
             else if modifier_button.clicked() 
             && current_header != KeyOutputType::modifier_header_string(){

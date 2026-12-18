@@ -184,8 +184,8 @@ impl KeyOutputMap {
 impl KeyOutputType {
     fn get_position_labels(&self) -> Vec<KeyLabel> {
         match self {
-            KeyOutputType::TextOutputKey(text_outputs) => {
-                text_outputs.iter().map(|text_output|{
+            KeyOutputType::TextOutputKey{text_output_list,..} => {
+                text_output_list.iter().map(|text_output|{
                     let text_label = text_output.label.custom_text.as_ref().unwrap_or(&text_output.output_text);
                     text_output.label.clone().with_text(text_label)
                 }).collect()

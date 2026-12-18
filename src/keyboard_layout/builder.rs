@@ -78,7 +78,10 @@ impl KeyboardKeyBuilder {
         //Construct key items 
         let text_output_one = TextOutput::simple_text_output(text, false, !alphabetic, self.two_labels_position[0]);// If alphabetic don't show the lower label
         let text_output_two = TextOutput::simple_text_output(text_two, true, true, self.two_labels_position[1]);
-        let key_output = KeyOutputType::TextOutputKey(vec![text_output_one, text_output_two]).to_key_output();     
+        let key_output = KeyOutputType::TextOutputKey{
+            text_output_list: vec![text_output_one, text_output_two], 
+            caps_sensitive: alphabetic, 
+        }.to_key_output();     
 
         self.quick_key(key_output,keycode_id)
     }
@@ -132,7 +135,10 @@ impl KeyboardKeyBuilder {
         let numpad_label = Label::default().with_position(self.two_labels_position[1]);
         let action_label = Label::default().with_text(action_label.into()).with_position(self.two_labels_position[0]);
 
-        let numpad_text_output = KeyOutputType::TextOutputKey(vec![TextOutput{ output_text, modifier_mask: ModifierMask::base(), label: numpad_label}]);
+        let numpad_text_output = KeyOutputType::TextOutputKey{
+            text_output_list: vec![TextOutput{ output_text, modifier_mask: ModifierMask::base(), label: numpad_label}],
+            caps_sensitive: false,
+        };
         let numpad_action = KeyOutputType::ActionKey(action_label);
         
         let key_output = KeyOutput::Locking([numpad_text_output, numpad_action]);
@@ -147,7 +153,10 @@ impl KeyboardKeyBuilder {
     fn single_text_key(&mut self, text: impl Into<String>, keycode_id: u16) -> Key {
         //Construct key items 
         let text_output_one = TextOutput::simple_text_output(text, false, true, self.two_labels_position[1]);
-        let key_output = KeyOutputType::TextOutputKey(vec![text_output_one]).to_key_output();     
+        let key_output = KeyOutputType::TextOutputKey{
+            text_output_list: vec![text_output_one],
+            caps_sensitive: false,
+        }.to_key_output();     
 
         self.quick_key(key_output,keycode_id)
     }

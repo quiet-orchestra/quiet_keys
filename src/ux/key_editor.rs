@@ -28,8 +28,7 @@ impl KeyEditor {
                 }
             }
         });
-        ui.take_available_height();
-        ui.separator();
+        ui.take_available_space();
     }
     
     fn render_lock_option(&mut self, key_output: &mut KeyOutput, modifier_list: &ModifierList, ui: &mut egui::Ui){
@@ -79,11 +78,27 @@ impl KeyEditor {
                     ui.label("Text Output");
                     ui.separator();
                 });
-                for text_output in text_output_list {                  
-                    self.render_text_output(text_output, modifier_list, ui);
+                let mut remove_text_output = None;
+                for (index, text_output) in text_output_list.iter_mut().enumerate() {  
+                    let mut removed = false;                
+                    self.render_text_output(text_output, modifier_list, &mut removed, ui);
+                    if removed {
+                        remove_text_output = Some(index);
+                    }
+                    ui.separator();
+                }
+                if let Some(index) = remove_text_output {
+                    text_output_list.remove(index);
+                }
+                if text_output_list.len() < 12 {
+                    let add_button = ui.button("Add");
+                    if add_button.clicked() {
+                        text_output_list.push(TextOutput::default());
+                    }
                 }
             },
             KeyOutputType::ModifierKey { modifier_index, label, composed_modifiers } => {
+                //Need to add index and composition editor
                 ui.separator();
                 ui.horizontal(|ui|{
                     ui.label(modifier_index.text_from_list(modifier_list));
@@ -105,10 +120,10 @@ impl KeyEditor {
                 if let Some(index) = index_of_removed {
                     composed_modifiers.remove(index);
                 }
-                if composed_modifiers.len() <= (12 - 1){
+                if composed_modifiers.len() < (12 - 1){
                     let add_button = ui.button("Add Composed Modifier");
                     if add_button.clicked() {
-                        composed_modifiers.append(&mut vec![(ModifierMask::base(),Label::default())]);
+                        composed_modifiers.push((ModifierMask::base(),Label::default()));
                     }
                 }
 
@@ -121,8 +136,10 @@ impl KeyEditor {
         ui.separator();
     }
 
-    fn render_text_output(&mut self, text_output: &mut TextOutput, modifier_list: &ModifierList, ui: &mut egui::Ui){
+    fn render_text_output(&mut self, text_output: &mut TextOutput, modifier_list: &ModifierList, removed: &mut bool, ui: &mut egui::Ui){
+        
         ui.horizontal(|ui|{
+            let remove_button = ui.button("Remove");
             ui.label(text_output.modifier_mask.to_text(modifier_list));
             ui.separator();
             let output_text_textbox_label = ui.label("Output Text: ");
@@ -132,7 +149,13 @@ impl KeyEditor {
             .background_color(TEXT_BOX_COLOR))
             .labelled_by(output_text_textbox_label.id);
             self.render_label_editor(&mut text_output.label, ui);
+            if remove_button.clicked() {
+                *removed = true;
+            }
         });
+                                
+                        
+                        
     }
 
     fn render_label_editor(&mut self, label: &mut Label, ui: &mut egui::Ui){

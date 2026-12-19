@@ -10,18 +10,29 @@
     <title>quiet_keys</title>
 
     <!-- config for our rust wasm binary. go to https://trunk-rs.github.io/trunk/guide/assets/#rust for more customization -->
-    <link data-trunk rel="rust" data-wasm-opt="2" />
+    
+<script type="module" nonce="ggXWUpNUa59bwzHr9F5lPA==">
+import init, * as bindings from '/quiet_keys/quiet_keys.js';
+const wasm = await init('/quiet_keys/quiet_keys_bg.wasm');
+
+
+window.wasmBindings = bindings;
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script>
     <!-- this is the base url relative to which other urls will be constructed. trunk will insert this from the public-url option -->
-    <base data-trunk-public-url />
+    <base href="/quiet_keys/" />
 
-    <link data-trunk rel="icon" href="assets/favicon.ico">
+    <link rel="icon" href="/quiet_keys/favicon.ico" integrity="sha384&#x2D;H&#x2F;sMllKx3oRVji7dIGR2TCCETwjCqXOIm90neNv6wtMTQzSBGDF3c1bDT4V6Mkdc"/>
 
 
-    <link data-trunk rel="copy-file" href="assets/sw.js"/>
-    <link data-trunk rel="copy-file" href="assets/manifest.json"/>
-    <link data-trunk rel="copy-file" href="assets/favicon-192x192.png" data-target-path="assets"/>
-    <link data-trunk rel="copy-file" href="assets/favicon-512x512.png" data-target-path="assets"/>
-    <link data-trunk rel="copy-file" href="assets/apple-touch-icon.png" data-target-path="assets"/>
+    
+    
+    
+    
+    
 
 
     <link rel="manifest" href="manifest.json">
@@ -115,7 +126,7 @@
             }
         }
     </style>
-</head>
+<link rel="modulepreload" href="/quiet_keys/quiet_keys.js" crossorigin=anonymous integrity="sha384-BKGI1YDZVt70DV3yQ+wApeb5ISfCIE/6h+ycj+5Rzo8pqIu9gqE/1K1ZKX/bWdLJ"><link rel="preload" href="/quiet_keys/quiet_keys_bg.wasm" crossorigin=anonymous integrity="sha384-a4daXMCo+cRFNCT8MGk4gMpwSjAE8vg4TQ47H2HB4RlSlEJdem1HDcOAOuBTHAcg" as="fetch" type="application/wasm"></head>
 
 <body>
     <!-- The WASM code will resize the canvas dynamically -->

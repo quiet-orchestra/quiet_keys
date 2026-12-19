@@ -1,5 +1,8 @@
 use serde::{Deserialize, Serialize};
-use crate::keyboard_layout::is_default;
+use crate::{
+    keyboard_layout::is_default, 
+    labels::LabelPosition::{BottomCenter, BottomLeft, BottomRight, FrontCenter, FrontLeft, FrontRight, MiddleCenter, MiddleLeft, MiddleRight, TopCenter, TopLeft, TopRight}
+};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
@@ -97,6 +100,26 @@ impl ToString for LabelPosition {
             LabelPosition::FrontRight => "Front Right",
         }.to_string()
     } 
+}
+
+impl LabelPosition {
+    pub fn from_index(index: usize) -> Option<Self> {
+        match index {
+            0 => { Some(TopLeft) }
+            1 => { Some(TopCenter) }
+            2 => { Some(TopRight) }
+            3 => { Some(MiddleLeft) }
+            4 => { Some(MiddleCenter) }
+            5 => { Some(MiddleRight) }
+            6 => { Some(BottomLeft) }
+            7 => { Some(BottomCenter) }
+            8 => { Some(BottomRight) }
+            9 => { Some(FrontLeft) }
+            10 => { Some(FrontCenter) }
+            11 => { Some(FrontRight) }
+            _ => { None }
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

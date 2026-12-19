@@ -135,4 +135,9 @@ impl TextOutput {
             label,
         }
     }
+    pub fn with_position(self, label_position: LabelPosition) -> Self {
+        let Self { output_text, modifier_mask, label } = self;
+        let label = label.with_position(label_position);
+        Self { output_text, modifier_mask, label }
+    }
 }

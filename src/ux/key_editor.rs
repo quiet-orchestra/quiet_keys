@@ -6,6 +6,7 @@ use crate::{KeyboardLayout, key_output_collection::{KeyOutput, KeyOutputType, Te
 pub struct KeyEditor {
     key_output_settings_visible: bool,
     label_advance_setting_visible: bool,
+    front_visible: bool,
 }
 
 impl KeyEditor {
@@ -60,6 +61,7 @@ impl KeyEditor {
         },
         KeyOutput::Locking(key_output_types) => {
             self.render_key_output_type(&mut key_output_types[0], modifier_list, ui);
+            ui.separator();
             self.render_key_output_type(&mut key_output_types[1], modifier_list, ui);
         },
     }
@@ -70,6 +72,7 @@ impl KeyEditor {
         match key_output_type {
             //Need to convert to table
             KeyOutputType::TextOutputKey{text_output_list, caps_sensitive} => {
+                let label_positions_available_list = KeyLabelPositions::from_text_output(text_output_list, self.front_visible);
                 ui.checkbox(caps_sensitive, "Capslock Sensitive");
                 ui.separator();
                 ui.horizontal(|ui|{
@@ -83,7 +86,7 @@ impl KeyEditor {
                 let mut remove_text_output = None;
                 for (index, text_output) in text_output_list.iter_mut().enumerate() {  
                     let mut removed = false;                
-                    self.render_text_output(text_output, modifier_list, index, &mut removed, ui);
+                    self.render_text_output(text_output, modifier_list, &mut removed, ui);
                     if removed {
                         remove_text_output = Some(index);
                     }
@@ -92,27 +95,30 @@ impl KeyEditor {
                 if let Some(index) = remove_text_output {
                     text_output_list.remove(index);
                 }
-                if text_output_list.len() < 12 {
+                if let Some(available_position) = label_positions_available_list.get_next_available_position() {
                     let add_button = ui.button("+");
                     if add_button.clicked() {
-                        text_output_list.push(TextOutput::default());
+                        text_output_list.push(TextOutput{output_text: "a".to_string(),..Default::default()}.with_position(available_position));
                     }
                 }
             },
             KeyOutputType::ModifierKey { modifier_index, label, composed_modifiers } => {
+                let mut label_positions_available_list = KeyLabelPositions::new(self.front_visible);
+                label_positions_available_list.remove_label_position(label.position);
                 //Need to add index and composition editor
                 ui.separator();
                 ui.horizontal(|ui|{
                     ui.label(modifier_index.text_from_list(modifier_list));
                 });
-                self.render_label_editor(label, 0, ui);
+                self.render_label_editor(label, ui);
                 ui.separator();
                 let mut index_of_removed = None;
                 for (index,(_,label)) in composed_modifiers.iter_mut().enumerate()  {
+                    label_positions_available_list.remove_label_position(label.position);
                     ui.horizontal(|ui|{
                         let remove_button = ui.button("-");
                         ui.separator();
-                        self.render_label_editor(label, index,  ui);
+                        self.render_label_editor(label,  ui);
                         if remove_button.clicked() {
                             index_of_removed = Some(index);
                         }
@@ -123,24 +129,21 @@ impl KeyEditor {
                 if let Some(index) = index_of_removed {
                     composed_modifiers.remove(index);
                 }
-                //Need to make a struct that removes label positions for the defaults as they are taken
-                if composed_modifiers.len() < (12 - 1){
+                if let Some(available_position) = label_positions_available_list.get_next_available_position() {
                     let add_button = ui.button("+");
                     if add_button.clicked() {
-                        composed_modifiers.push((ModifierMask::base(),Label::default()));
+                        composed_modifiers.push((ModifierMask::base(),Label::default().with_position(available_position)));
                     }
                 }
-
             },
             KeyOutputType::ActionKey(label) => {
                 ui.separator();
-                self.render_label_editor(label, 0, ui);
+                self.render_label_editor(label, ui);
             },
         }
-        ui.separator();
     }
 
-    fn render_text_output(&mut self, text_output: &mut TextOutput, modifier_list: &ModifierList, index: usize, removed: &mut bool, ui: &mut egui::Ui){
+    fn render_text_output(&mut self, text_output: &mut TextOutput, modifier_list: &ModifierList, removed: &mut bool, ui: &mut egui::Ui){
         
         ui.horizontal(|ui|{
             let remove_button = ui.button("-");
@@ -153,14 +156,14 @@ impl KeyEditor {
             .clip_text(false)
             .background_color(TEXT_BOX_COLOR));
             // .labelled_by(output_text_textbox_label.id);
-            self.render_label_editor(&mut text_output.label, index, ui);
+            self.render_label_editor(&mut text_output.label, ui);
             if remove_button.clicked() {
                 *removed = true;
             }
         });
     }
 
-    fn render_label_editor(&mut self, label: &mut Label, index: usize, ui: &mut egui::Ui){
+    fn render_label_editor(&mut self, label: &mut Label, ui: &mut egui::Ui){
         ui.horizontal(|ui|{
             let mut custom_text_active= label.custom_text.is_some();
             ui.checkbox(&mut custom_text_active, "Label");
@@ -175,7 +178,7 @@ impl KeyEditor {
                 label.custom_text = None;
             }
             ui.label("Position:");
-            egui::containers::ComboBox::from_id_salt(format!("{}{}",label.position.to_string(), index))
+            egui::containers::ComboBox::from_id_salt(label.position.to_string())
             .selected_text(label.position.to_string())
             .show_ui(ui, |ui|{
                 ui.selectable_value(&mut label.position, LabelPosition::TopLeft, LabelPosition::TopLeft.to_string());
@@ -232,3 +235,41 @@ impl KeyEditor {
 }
 
 const TEXT_BOX_COLOR: Color32 = Color32::from_black_alpha(20);
+
+const LABEL_LIMIT: usize = 12;
+const KEY_FACE_POSITION_LIMIT: usize = 9;
+struct KeyLabelPositions {
+    label_position_taken_list: [bool;LABEL_LIMIT],
+    front_visible: bool,
+}
+
+impl KeyLabelPositions{
+    fn new(front_visible: bool) -> Self {
+        KeyLabelPositions { 
+            label_position_taken_list: [false;LABEL_LIMIT], 
+            front_visible 
+        }
+    }
+    fn from_text_output(text_output_list: &Vec<TextOutput>, front_visible: bool) -> Self {
+        let mut label_position_taken_list = [false;LABEL_LIMIT];
+        for text_output in text_output_list {
+            label_position_taken_list[text_output.label.position as usize] = true; 
+        }
+        KeyLabelPositions {
+            label_position_taken_list,
+            front_visible
+        }  
+    }
+    fn get_next_available_position(&self) -> Option<LabelPosition> {
+        for (index, position_filled) in self.label_position_taken_list.iter().enumerate() {
+            if (!position_filled && self.front_visible) || (!position_filled && index < KEY_FACE_POSITION_LIMIT) {
+                return LabelPosition::from_index(index);
+            }
+        }
+        return None;
+    }
+    fn remove_label_position(&mut self, position: LabelPosition) {
+        self.label_position_taken_list[position as usize] = true;
+    }
+
+}

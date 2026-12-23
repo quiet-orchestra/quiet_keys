@@ -1,10 +1,14 @@
-use egui::{CentralPanel, Vec2};
-use crate::{KeyboardLayout, RegionColor, RegionMaker, key_editor::KeyEditor, keyboard_widget::KeyboardWidget, premade_layouts::ansi104, search::SearchWidget};
+use crate::{
+    KeyboardLayout, RegionColor, RegionMaker, key_editor::KeyEditor,
+    keyboard_widget::KeyboardWidget, premade_layouts::ansi104, search::SearchWidget,
+};
+use egui::{Pos2, Vec2};
 
 /// We derive Deserialize/Serialize so we can persist app state on shutdown.
 #[derive(serde::Deserialize, serde::Serialize)]
 #[serde(default)] // if we add new fields, give them default values when deserializing old state
 pub struct QuietKeysApp {
+    menu_settings: MenuSettings,
 
     keyboard_layout: KeyboardLayout,
 
@@ -13,18 +17,17 @@ pub struct QuietKeysApp {
     search_entry: String,
     keyboard_scene_rect: egui::Rect,
     firmware_layer: usize,
-
 }
 
 impl Default for QuietKeysApp {
     fn default() -> Self {
         Self {
-            // Example stuff:
             search_entry: "".to_owned(),
             keyboard_layout: ansi104::build_keyboard(),
             switch_selected: None,
             keyboard_scene_rect: egui::Rect::ZERO,
             firmware_layer: 0,
+            menu_settings: MenuSettings::default(),
         }
     }
 }
@@ -50,9 +53,69 @@ impl QuietKeysApp {
         // if let Some(storage) = cc.storage {
         //     eframe::get_value(storage, eframe::APP_KEY).unwrap_or_default()
         // } else {
-            Default::default()
+        Default::default()
         // }
     }
+    fn draw_top_ribbon(&mut self, ui: &mut egui::Ui) -> f32 {
+        let panel = egui::Panel::top("top_panel")
+            .show_separator_line(false)
+            .show(ui, |ui| {
+                // The top panel is often a good place for a menu bar:
+
+                egui::MenuBar::new().ui(ui, |ui| {
+                    // NOTE: no File->Quit on web pages!
+                    ui.menu_button("File", |ui| {
+                        ui.menu_button("Premade Layouts", |ui| {
+                            if ui.button("ANSI 104").clicked() {
+                                self.keyboard_layout = ansi104::build_keyboard();
+                            }
+                        });
+                        if ui.button("Quit").clicked() {
+                            ui.send_viewport_cmd(egui::ViewportCommand::Close);
+                        }
+                    });
+                    ui.menu_button("Editor", |ui| {
+                        if ui.button("Settings").clicked() {}
+                        if ui.button("Modifier").clicked() {}
+                    });
+                    ui.menu_button("Physical Layout", |ui| {
+                        // if ui.button("").clicked() {
+
+                        // }
+                    });
+                    ui.menu_button("Firmware Layout", |ui| {
+                        // if ui.button("").clicked() {
+
+                        // }
+                    });
+                    ui.menu_button("Output Layout", |ui| {
+                        // if ui.button("").clicked() {
+
+                        // }
+                    });
+                    ui.with_layout(egui::Layout::left_to_right(egui::Align::RIGHT), |ui| {
+                        egui::widgets::global_theme_preference_buttons(ui);
+                    });
+                });
+                ui.take_available_space();
+            });
+        return panel.response.rect.height();
+    }
+
+    fn draw_bottom_bar(&mut self, ui: &mut egui::Ui) -> f32 {
+        let panel = egui::Panel::bottom("Bottom Bar").show(ui, |ui| {
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::RIGHT), |ui| {
+                powered_by_egui_and_eframe(ui);
+                egui::warn_if_debug_build(ui);
+            });
+        });
+        return panel.response.rect.height();
+    }
+}
+
+#[derive(Default, serde::Deserialize, serde::Serialize)]
+struct MenuSettings {
+    premade_layouts_popup_open: bool,
 }
 
 impl eframe::App for QuietKeysApp {
@@ -63,132 +126,139 @@ impl eframe::App for QuietKeysApp {
 
     /// Called each time the UI needs repainting, which may be many times per second.
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        // let region_painter = ui.layer_painter(egui::LayerId { order: egui::Order::Debug, id: egui::Id::new("Region Painter".to_owned()) });
+
         let available_size = ui.available_size();
-        let available_size = available_size * 0.9;
         let aspect_ratio = available_size.y / available_size.x;
         let x_scale = available_size.x / crate::REF_HEIGHT;
         let y_scale = available_size.y / crate::REF_HEIGHT;
         let region_maker = RegionMaker::new(x_scale, y_scale);
 
         let bg_color = ui.visuals().panel_fill;
-        let region_frame = egui::Frame::new().inner_margin(region_maker.spacing()).fill(bg_color);
+        let region_frame = egui::Frame::new()
+            .inner_margin(region_maker.spacing() * 2.)
+            .fill(bg_color);
 
-        let ribbon_height_ratio = 5;
-        // let keyboard_height_ratio = 55;
-        let key_editor_height_ratio = 45;
+        let ribbon_height = self.draw_top_ribbon(ui);
+        let bottom_bar_height = self.draw_bottom_bar(ui);
 
-        let ribbon_height = ribbon_height_ratio as f32 * available_size.y / 100.;
-        // let min_keyboard_height = 20.;
-        let key_editor_height = key_editor_height_ratio as f32 * available_size.y / 100.;
+        let keyboard_height_ratio = 0.55;
+        let key_editor_height_ratio = 0.45;
 
-        egui::Panel::top("top_panel")
-        .show_separator_line(false)
-        .default_size(ribbon_height)
-        // .frame(region_frame)
-        .show(ui, |ui| {
-            // The top panel is often a good place for a menu bar:
+        let keyboard_height = keyboard_height_ratio * available_size.y - ribbon_height;
+        let bottom_panel_height = key_editor_height_ratio * available_size.y - bottom_bar_height;
 
-            egui::MenuBar::new().ui(ui, |ui| {
-                // NOTE: no File->Quit on web pages!
-                ui.menu_button("File", |ui| {
-                    // if ui.button("Quit").clicked() {
-                    //     ui.send_viewport_cmd(egui::ViewportCommand::Close);
-                    // }
-                });
-                ui.menu_button("Physical Layout", |ui| {
-                    // if ui.button("Quit").clicked() {
-                    //     ui.send_viewport_cmd(egui::ViewportCommand::Close);
-                    // }
-                });
-                ui.menu_button("Firmware Layout", |ui| {
-                    // if ui.button("Quit").clicked() {
-                    //     ui.send_viewport_cmd(egui::ViewportCommand::Close);
-                    // }
-                });
-                ui.menu_button("Output Layout", |ui| {
-                    // if ui.button("Quit").clicked() {
-                    //     ui.send_viewport_cmd(egui::ViewportCommand::Close);
-                    // }
-                });
+        let ribbon_pos = Pos2::ZERO;
+        let keyboard_vis_pos = ribbon_pos + Vec2::new(0., ribbon_height);
+        let bottom_panel_pos = keyboard_vis_pos + Vec2::new(0., keyboard_height);
 
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::RIGHT), |ui| {
-                    egui::widgets::global_theme_preference_buttons(ui);
+        let keyboard_vis_rect = egui::Rect::from_min_size(
+            keyboard_vis_pos,
+            Vec2::new(available_size.x, keyboard_height),
+        )
+        .shrink(region_maker.spacing() * 2.);
+        let bottom_panel_rect = egui::Rect::from_min_size(
+            bottom_panel_pos,
+            Vec2::new(available_size.x, bottom_panel_height),
+        )
+        .shrink(region_maker.spacing() * 2.);
+
+        // region_painter.debug_rect(
+        //     egui::Rect::from_min_size(
+        //          Pos2::ZERO,
+        //          Vec2 { x: available_size.x, y: ribbon_height }
+        //     ),
+        //     egui::Color32::from_black_alpha(70),
+        //     "Menu Bar",
+        // );
+        // region_painter.debug_rect(
+        //     bottom_panel_rect,
+        //     egui::Color32::RED,
+        //     "Bottom Panel",
+        // );
+
+        region_frame.show(ui, |ui| {
+            //Keyboard Vis
+            region_maker.render_region(keyboard_vis_rect, RegionColor::BubbleGum, ui, |ui| {
+                egui::ScrollArea::both().show(ui, |ui| {
+                    KeyboardWidget::render(
+                        ui,
+                        &self.keyboard_layout,
+                        self.firmware_layer,
+                        &mut self.switch_selected,
+                        &mut self.keyboard_scene_rect,
+                    );
                 });
-                
             });
-            ui.take_available_space();
-        });
-
-        egui::Panel::bottom("Info Bar")
-        .max_size(ribbon_height)
-        .frame(region_frame)
-        .show(ui, |ui| {
-            ui.with_layout(egui::Layout::left_to_right(egui::Align::RIGHT), |ui| {
-                powered_by_egui_and_eframe(ui);
-                egui::warn_if_debug_build(ui);
-            });
-        });
-        
-        // Key Editor and Search
-        egui::Panel::bottom("settings panel")
-        .frame(region_frame)
-        .show_separator_line(false)
-        .exact_size(key_editor_height)
-        .show(ui, |ui| {
-            let mut key_editor = |ui: &mut egui::Ui, max_size: Vec2, min_size: Vec2|{
-                region_maker.render(RegionColor::Beige, ui,|ui|{
-                    ui.set_max_size(max_size);//Needs moved into region maker
-                    ui.set_min_size(min_size);
-                    ui.vertical(|ui|{
-                       KeyEditor::default().render(&mut self.keyboard_layout, self.firmware_layer, &mut self.switch_selected, ui);
+            //Editor and Search
+            let mut key_editor = |ui: &mut egui::Ui, rect: egui::Rect| {
+                region_maker.render_region(rect, RegionColor::Beige, ui, |ui| {
+                    ui.vertical(|ui| {
+                        KeyEditor::default().render(
+                            &mut self.keyboard_layout,
+                            self.firmware_layer,
+                            &mut self.switch_selected,
+                            ui,
+                        );
                     });
                 });
+                // region_painter.debug_rect(
+                //     rect,
+                //     Color32::YELLOW,
+                //     "Editor",
+                // );
             };
-            let mut editor_search = |ui: &mut egui::Ui, max_size: Vec2, min_size: Vec2| {
-                ui.vertical_centered_justified(|ui|{
-                    region_maker.render(RegionColor::Celeste, ui, |ui|{
-                        ui.set_max_size(max_size);
-                        ui.set_min_size(min_size);
+            let mut editor_search = |ui: &mut egui::Ui, rect: egui::Rect| {
+                ui.vertical_centered_justified(|ui| {
+                    region_maker.render_region(rect, RegionColor::Celeste, ui, |ui| {
                         SearchWidget::render(&mut self.search_entry, ui);
                     });
                 });
-
+                // region_painter.debug_rect(
+                //     rect,
+                //     Color32::CYAN,
+                //     "Search",
+                // );
             };
-            let editor_available_size = ui.available_size();
+
+            //Portrait
             if aspect_ratio > 1. {
-                egui::ScrollArea::vertical().show(ui, |ui|{
-                    ui.vertical(|ui|{
-                        let max_editor_size =  Vec2{x: editor_available_size.x - (region_maker.padding_width() + region_maker.spacing() / 2.), y: editor_available_size.x};
-                        let max_search_size =  Vec2{x: editor_available_size.x - (region_maker.padding_width() + region_maker.spacing() / 2.), y: editor_available_size.x * 2.};
-                        let min_size = Vec2{x: editor_available_size.x - region_maker.padding_width(), y: editor_available_size.y / 2. - region_maker.padding_width()};
-                        key_editor(ui, max_editor_size, min_size);
-                        editor_search(ui, max_search_size, min_size);
-                    });
+                let mut key_editor_rect = bottom_panel_rect.clone();
+                *key_editor_rect.bottom_mut() -= 0.3 * bottom_panel_height;
+                let search_rect = key_editor_rect.clone().translate(Vec2 {
+                    x: 0.,
+                    y: key_editor_rect.height(),
+                });
+
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    key_editor(ui, key_editor_rect);
+                    editor_search(ui, search_rect);
                 });
             }
+            //Landscape
             else {
-                egui::ScrollArea::horizontal().show(ui, |ui|{
-                    ui.horizontal(|ui|{
-                        let max_editor_size =  Vec2{x: editor_available_size.x * 1./3. - (region_maker.padding_width() + region_maker.spacing() / 2.), y: editor_available_size.y - region_maker.padding_width()};
-                        let max_search_size =  Vec2{x: editor_available_size.x * 2./3. - (region_maker.padding_width() + region_maker.spacing() / 2.), y: editor_available_size.y - region_maker.padding_width()};
-                        let min_size = Vec2{x: 0., y: editor_available_size.y - region_maker.padding_width()};
-                        key_editor(ui, max_editor_size, min_size);
-                        editor_search(ui, max_search_size, min_size);
-                    });
+                let mut key_editor_rect = bottom_panel_rect.clone();
+                *key_editor_rect.right_mut() = available_size.x / 3.;
+                let mut search_rect = bottom_panel_rect.clone();
+                *search_rect.left_mut() = key_editor_rect.right() + 0.01;
+                egui::ScrollArea::horizontal().show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        key_editor(ui, key_editor_rect);
+                        editor_search(ui, search_rect);
+                    })
                 });
-            };          
+            };
+            ui.take_available_space();
         });
-     
-        CentralPanel::default()
-        .frame(region_frame)
-        .show(ui, |ui| {
-            region_maker.render(RegionColor::BubbleGum, ui, |ui| {
-                egui::ScrollArea::both().show(ui, |ui| {
-                    KeyboardWidget::render( ui, &self.keyboard_layout, self.firmware_layer, &mut self.switch_selected,  &mut self.keyboard_scene_rect);
-                    ui.take_available_space();
-                });
-           });     
-        });
+
+        // region_painter.debug_rect(
+        //     keyboard_vis_rect,
+        //     Color32::GREEN,
+        //     "Keyboard",
+        // );
+        // });
+
+        // });
     }
 }
 
@@ -205,4 +275,3 @@ fn powered_by_egui_and_eframe(ui: &mut egui::Ui) {
         ui.label(".");
     });
 }
-

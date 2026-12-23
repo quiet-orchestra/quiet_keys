@@ -29,4 +29,4 @@ impl From<egui::Pos2> for geometry::Point {
     }
 }
 
-pub const REF_HEIGHT: f32 = 640.;
+pub const REF_HEIGHT: f32 = 650.;

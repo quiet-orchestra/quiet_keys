@@ -13,10 +13,13 @@ pub struct QuietKeysApp {
     keyboard_layout: KeyboardLayout,
 
     #[serde(skip)] // This how you opt-out of serialization of a field
-    switch_selected: Option<u16>,
-    search_entry: String,
+    selected_switch: Option<u16>,
+    
+    search_entry: String, //Need to move into search widget
     keyboard_scene_rect: egui::Rect,
     firmware_layer: usize,
+    keyboard_widget: KeyboardWidget,
+
 }
 
 impl Default for QuietKeysApp {
@@ -24,10 +27,11 @@ impl Default for QuietKeysApp {
         Self {
             search_entry: "".to_owned(),
             keyboard_layout: ansi104::build_keyboard(),
-            switch_selected: None,
+            selected_switch: None,
             keyboard_scene_rect: egui::Rect::ZERO,
             firmware_layer: 0,
             menu_settings: MenuSettings::default(),
+            keyboard_widget: KeyboardWidget::new(),
         }
     }
 }
@@ -75,24 +79,13 @@ impl QuietKeysApp {
                         }
                     });
                     ui.menu_button("Editor", |ui| {
-                        if ui.button("Settings").clicked() {}
+                        if ui.button("Text Map Layout").clicked() {}
+                        if ui.button("Physical Layout").clicked() {}
+                        if ui.button("Firmware Layout").clicked() {}
                         if ui.button("Modifier").clicked() {}
+                        if ui.button("Settings").clicked() {}
                     });
-                    ui.menu_button("Physical Layout", |ui| {
-                        // if ui.button("").clicked() {
 
-                        // }
-                    });
-                    ui.menu_button("Firmware Layout", |ui| {
-                        // if ui.button("").clicked() {
-
-                        // }
-                    });
-                    ui.menu_button("Output Layout", |ui| {
-                        // if ui.button("").clicked() {
-
-                        // }
-                    });
                     ui.with_layout(egui::Layout::left_to_right(egui::Align::RIGHT), |ui| {
                         egui::widgets::global_theme_preference_buttons(ui);
                     });
@@ -111,6 +104,45 @@ impl QuietKeysApp {
         });
         return panel.response.rect.height();
     }
+
+    fn draw_character_search(&mut self, region_maker: &mut RegionMaker, ui: &mut egui::Ui, rect: egui::Rect) {
+        ui.vertical_centered_justified(|ui| {
+            region_maker.render_region(rect, RegionColor::Celeste, ui, |ui| {
+                SearchWidget::render(&mut self.search_entry, ui);
+            });
+        });
+        if cfg!(debug_assertions) {
+            let region_painter = ui.layer_painter(egui::LayerId { order: egui::Order::Debug, id: egui::Id::unique("Region Painter".to_owned()) });
+            region_painter.debug_rect(
+                rect,
+                egui::Color32::CYAN,
+                "Search",
+            );
+        }
+    }
+
+    fn draw_key_editor(&mut self, region_maker: &mut RegionMaker, ui: &mut egui::Ui, rect: egui::Rect) {
+        region_maker.render_region(rect, RegionColor::Beige, ui, |ui| {
+            ui.vertical(|ui| {
+                let mut key_editor = KeyEditor::default();
+                key_editor.front_visible = self.keyboard_widget.front_visible;
+                key_editor.render(
+                    &mut self.keyboard_layout,
+                    self.firmware_layer,
+                    &mut self.selected_switch,
+                    ui,
+                );
+            });
+        });
+        if cfg!(debug_assertions) {
+            let region_painter = ui.layer_painter(egui::LayerId { order: egui::Order::Debug, id: egui::Id::unique("Region Painter".to_owned()) });
+            region_painter.debug_rect(
+                rect,
+                egui::Color32::YELLOW,
+                "Editor",
+            );
+        }
+    }
 }
 
 #[derive(Default, serde::Deserialize, serde::Serialize)]
@@ -126,13 +158,12 @@ impl eframe::App for QuietKeysApp {
 
     /// Called each time the UI needs repainting, which may be many times per second.
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        // let region_painter = ui.layer_painter(egui::LayerId { order: egui::Order::Debug, id: egui::Id::new("Region Painter".to_owned()) });
 
         let available_size = ui.available_size();
         let aspect_ratio = available_size.y / available_size.x;
         let x_scale = available_size.x / crate::REF_HEIGHT;
         let y_scale = available_size.y / crate::REF_HEIGHT;
-        let region_maker = RegionMaker::new(x_scale, y_scale);
+        let mut region_maker = RegionMaker::new(x_scale, y_scale);
 
         let bg_color = ui.visuals().panel_fill;
         let region_frame = egui::Frame::new()
@@ -163,63 +194,46 @@ impl eframe::App for QuietKeysApp {
         )
         .shrink(region_maker.spacing() * 2.);
 
-        // region_painter.debug_rect(
-        //     egui::Rect::from_min_size(
-        //          Pos2::ZERO,
-        //          Vec2 { x: available_size.x, y: ribbon_height }
-        //     ),
-        //     egui::Color32::from_black_alpha(70),
-        //     "Menu Bar",
-        // );
-        // region_painter.debug_rect(
-        //     bottom_panel_rect,
-        //     egui::Color32::RED,
-        //     "Bottom Panel",
-        // );
+        if cfg!(debug_assertions) {
+            let region_painter = ui.layer_painter(egui::LayerId { order: egui::Order::Debug, id: egui::Id::unique("Region Painter".to_owned()) });
+            region_painter.debug_rect(
+                egui::Rect::from_min_size(
+                    Pos2::ZERO,
+                    Vec2 { x: available_size.x, y: ribbon_height }
+                ),
+                egui::Color32::from_black_alpha(70),
+                "Menu Bar",
+            );
+            region_painter.debug_rect(
+                bottom_panel_rect,
+                egui::Color32::RED,
+                "Bottom Panel",
+            );
+        }
 
         region_frame.show(ui, |ui| {
             //Keyboard Vis
             region_maker.render_region(keyboard_vis_rect, RegionColor::BubbleGum, ui, |ui| {
                 egui::ScrollArea::both().show(ui, |ui| {
-                    KeyboardWidget::render(
+                    self.keyboard_widget.render(
                         ui,
                         &self.keyboard_layout,
                         self.firmware_layer,
-                        &mut self.switch_selected,
+                        &mut self.selected_switch,
                         &mut self.keyboard_scene_rect,
                     );
                 });
             });
+
+            if cfg!(debug_assertions) {
+                let region_painter = ui.layer_painter(egui::LayerId { order: egui::Order::Debug, id: egui::Id::unique("Region Painter".to_owned()) });
+                region_painter.debug_rect(
+                    keyboard_vis_rect,
+                    egui::Color32::GREEN,
+                    "Keyboard",
+                );
+            }
             //Editor and Search
-            let mut key_editor = |ui: &mut egui::Ui, rect: egui::Rect| {
-                region_maker.render_region(rect, RegionColor::Beige, ui, |ui| {
-                    ui.vertical(|ui| {
-                        KeyEditor::default().render(
-                            &mut self.keyboard_layout,
-                            self.firmware_layer,
-                            &mut self.switch_selected,
-                            ui,
-                        );
-                    });
-                });
-                // region_painter.debug_rect(
-                //     rect,
-                //     Color32::YELLOW,
-                //     "Editor",
-                // );
-            };
-            let mut editor_search = |ui: &mut egui::Ui, rect: egui::Rect| {
-                ui.vertical_centered_justified(|ui| {
-                    region_maker.render_region(rect, RegionColor::Celeste, ui, |ui| {
-                        SearchWidget::render(&mut self.search_entry, ui);
-                    });
-                });
-                // region_painter.debug_rect(
-                //     rect,
-                //     Color32::CYAN,
-                //     "Search",
-                // );
-            };
 
             //Portrait
             if aspect_ratio > 1. {
@@ -231,8 +245,8 @@ impl eframe::App for QuietKeysApp {
                 });
 
                 egui::ScrollArea::vertical().show(ui, |ui| {
-                    key_editor(ui, key_editor_rect);
-                    editor_search(ui, search_rect);
+                    self.draw_key_editor(&mut region_maker,ui, key_editor_rect);
+                    self.draw_character_search(&mut region_maker, ui, search_rect);
                 });
             }
             //Landscape
@@ -240,25 +254,16 @@ impl eframe::App for QuietKeysApp {
                 let mut key_editor_rect = bottom_panel_rect.clone();
                 *key_editor_rect.right_mut() = available_size.x / 3.;
                 let mut search_rect = bottom_panel_rect.clone();
-                *search_rect.left_mut() = key_editor_rect.right() + 0.01;
+                *search_rect.left_mut() = key_editor_rect.right();
                 egui::ScrollArea::horizontal().show(ui, |ui| {
                     ui.horizontal(|ui| {
-                        key_editor(ui, key_editor_rect);
-                        editor_search(ui, search_rect);
+                        self.draw_key_editor(&mut region_maker,ui, key_editor_rect);
+                        self.draw_character_search(&mut region_maker, ui, search_rect);
                     })
                 });
             };
             ui.take_available_space();
         });
-
-        // region_painter.debug_rect(
-        //     keyboard_vis_rect,
-        //     Color32::GREEN,
-        //     "Keyboard",
-        // );
-        // });
-
-        // });
     }
 }
 

@@ -32,12 +32,13 @@ impl RegionMaker {
     }
 
     pub fn render_region(
-    &self,
+    &mut self,
     rect: egui::Rect,
     color: RegionColor,
     ui: &mut egui::Ui,
     content:  impl FnOnce(&mut egui::Ui)){
-        egui::Frame::new()//Region
+        
+        let region = egui::Frame::new()//Region
         .show(ui, |ui|{
             ui.set_min_size(rect.size());
             ui.set_max_size(rect.size());
@@ -60,6 +61,15 @@ impl RegionMaker {
                 });
             });
         });
+
+        if cfg!(debug_assertions) {
+            let region_painter = ui.layer_painter(egui::LayerId { order: egui::Order::Debug, id: egui::Id::unique("Region Painter".to_owned()) });
+            region_painter.debug_rect(
+                region.response.rect,
+                egui::Color32::DEBUG_COLOR,
+                " ",
+            );
+        }
     }
 
     fn color_map(color: RegionColor, ui: &mut egui::Ui) -> (Color32,Color32){

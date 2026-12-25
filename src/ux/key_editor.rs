@@ -1,4 +1,4 @@
-use egui::{Align2, Color32, WidgetText, accesskit::ScrollHint::TopLeft};
+use egui::{Color32, WidgetText};
 
 use crate::{KeyboardLayout, key_output_collection::{KeyOutput, KeyOutputType, TextOutput}, labels::{Label, LabelPosition}, modifiers::{ModifierIndex, ModifierList, ModifierMask}};
 
@@ -6,19 +6,30 @@ use crate::{KeyboardLayout, key_output_collection::{KeyOutput, KeyOutputType, Te
 pub struct KeyEditor {
     key_output_settings_visible: bool,
     label_advance_setting_visible: bool,
-    front_visible: bool,
+    pub front_visible: bool,
 }
 
 impl KeyEditor {
+    pub fn new() -> Self {
+        KeyEditor::default()
+    }
+
     pub fn render(&mut self, keyboard_layout: &mut KeyboardLayout, firmware_layer: usize, current_switch: &Option<u16>, ui: &mut egui::Ui){
-
-        // ui.heading("Key Editor");
-
-        egui::ScrollArea::vertical()
+        /*
+        
+            I really need to move labels out of text output and into physical layout options.
+        
+        
+        
+         */
+        ui.heading("Key Editor");
+        let current_visual_widgets = ui.visuals().widgets.clone();
+        ui.visuals_mut().widgets.inactive.weak_bg_fill = egui::Color32::from_black_alpha(5);
+        ui.visuals_mut().widgets.active.weak_bg_fill = egui::Color32::from_gray(4);
+        
+        egui::ScrollArea::both()
         .show(ui, |ui|{
             if let Some(switch_selected) = current_switch {
-                // ui.label(format!("Current switch selected is {}", switch_selected));
-                // ui.separator();
                 let mut key_list = keyboard_layout.to_keylist();
                 if let Some(key) = key_list.keylist.iter_mut().find(| key|{ key.switch_map.switch_id == *switch_selected}){
                     if let Some(hid_code_key_output_pair) = &mut key.hid_keycode_key_output_map_pairs[firmware_layer]{
@@ -30,6 +41,7 @@ impl KeyEditor {
             }
         });
         ui.take_available_space();
+        ui.visuals_mut().widgets = current_visual_widgets;
     }
     
     fn render_lock_option(&mut self, key_output: &mut KeyOutput, modifier_list: &ModifierList, ui: &mut egui::Ui){
@@ -145,17 +157,16 @@ impl KeyEditor {
 
     fn render_text_output(&mut self, text_output: &mut TextOutput, modifier_list: &ModifierList, removed: &mut bool, ui: &mut egui::Ui){
         
-        ui.horizontal(|ui|{
+        ui.horizontal_wrapped(|ui|{
             let remove_button = ui.button("-");
             ui.separator();
             ui.label(text_output.modifier_mask.to_text(modifier_list));
             ui.separator();
-            // let output_text_textbox_label = ui.label(format!("Output Text {}: ", index));
             ui.add(egui::TextEdit::singleline(&mut text_output.output_text)
-            .desired_width(0.0)
             .clip_text(false)
+            .desired_width(0.0)
+            .char_limit(2)
             .background_color(TEXT_BOX_COLOR));
-            // .labelled_by(output_text_textbox_label.id);
             self.render_label_editor(&mut text_output.label, ui);
             if remove_button.clicked() {
                 *removed = true;
@@ -164,19 +175,28 @@ impl KeyEditor {
     }
 
     fn render_label_editor(&mut self, label: &mut Label, ui: &mut egui::Ui){
+        let mut custom_text_active= label.custom_text.is_some();
+        ui.checkbox(&mut custom_text_active, "Label");
+        if custom_text_active {
+            let custom_text = label.custom_text.get_or_insert("".to_string());
+            ui.add(egui::TextEdit::singleline(custom_text)
+            .desired_width(0.0)
+            .clip_text(false)
+            .background_color(TEXT_BOX_COLOR));
+        }
+        else {
+            label.custom_text = None;
+        }
+        
+        let visible_text = if label.visible { "👁" } else { "—" };
+        let visible_label_button = ui.button(visible_text);
+
+        if visible_label_button.clicked(){
+            label.visible = !label.visible;
+        }
+        
+
         ui.horizontal(|ui|{
-            let mut custom_text_active= label.custom_text.is_some();
-            ui.checkbox(&mut custom_text_active, "Label");
-            if custom_text_active {
-                let custom_text = label.custom_text.get_or_insert("".to_string());
-                ui.add(egui::TextEdit::singleline(custom_text)
-                .desired_width(0.0)
-                .clip_text(false)
-                .background_color(TEXT_BOX_COLOR));
-            }
-            else {
-                label.custom_text = None;
-            }
             ui.label("Position:");
             egui::containers::ComboBox::from_id_salt(label.position.to_string())
             .selected_text(label.position.to_string())
@@ -190,19 +210,22 @@ impl KeyEditor {
                 ui.selectable_value(&mut label.position, LabelPosition::BottomLeft, LabelPosition::BottomLeft.to_string());
                 ui.selectable_value(&mut label.position, LabelPosition::BottomCenter, LabelPosition::BottomCenter.to_string());
                 ui.selectable_value(&mut label.position, LabelPosition::BottomRight, LabelPosition::BottomRight.to_string());
-                //Need front toggle added
-                // ui.selectable_value(&mut label.position, LabelPosition::FrontLeft, LabelPosition::FrontLeft.to_string());
-                // ui.selectable_value(&mut label.position, LabelPosition::FrontCenter, LabelPosition::FrontCenter.to_string());
-                // ui.selectable_value(&mut label.position, LabelPosition::FrontRight, LabelPosition::FrontRight.to_string());
+                if self.front_visible {
+                    ui.selectable_value(&mut label.position, LabelPosition::FrontLeft, LabelPosition::FrontLeft.to_string());
+                    ui.selectable_value(&mut label.position, LabelPosition::FrontCenter, LabelPosition::FrontCenter.to_string());
+                    ui.selectable_value(&mut label.position, LabelPosition::FrontRight, LabelPosition::FrontRight.to_string());
+                }
+
 
             });
-            ui.checkbox(&mut label.visible, "Visible");//Need to move to button with image when I get an image drawn.
-            // ui.checkbox(&mut self.label_advance_setting_visible, "Advanced");//Move to another location
-            if self.label_advance_setting_visible {
-                //font and font size
-                //Need to figure out how to deal with point size and key size scaling
-            }
         });
+
+        
+        // ui.checkbox(&mut self.label_advance_setting_visible, "Advanced");//Move to another location
+        if self.label_advance_setting_visible {
+            //font and font size
+            //Need to figure out how to deal with point size and key size scaling
+        }
     }
 
     fn render_key_output_type_heading_selector(&self, key_output_type: &mut KeyOutputType, ui: &mut egui::Ui) {
